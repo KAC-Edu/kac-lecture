@@ -103,6 +103,15 @@ body{display:flex;flex-direction:column;}
 @media(max-width:520px){
   .uilang-b{padding:5px 7px;font-size:10px;}
 }
+.uilang .fl, .uilang-b .fl{margin-right:5px;}
+@media(max-width:440px){
+  /* 폰 폭에서는 국기를 빼고 글자만 — 그 자리를 연결 상태 글자에 준다 (잘리지 않게) */
+  .topbar .uilang .fl{display:none;}
+  .topbar .uilang-b{padding:0 10px;}
+}
+@media(max-width:380px){
+  .topbar .conn{letter-spacing:.3px;padding:0 8px;}
+}
 
 /* clock */
 .clock{
@@ -274,6 +283,11 @@ body{display:flex;flex-direction:column;}
   border-radius:10px;padding:0;font-size:12px;line-height:1.75;
   color:rgba(201,169,110,.8);text-align:left;width:100%;overflow:hidden;
 }
+.pdf-memo{max-height:640px;transition:opacity .7s ease, max-height .7s ease, border-color .7s;}
+.pdf-memo.gone{opacity:0;max-height:0;border-width:0;pointer-events:none;}
+.guide-link{background:none;border:1px solid var(--line);color:var(--dim);cursor:pointer;
+  font-size:12px;font-weight:600;padding:7px 14px;border-radius:999px;}
+.guide-link:hover{color:var(--gold);border-color:var(--gold);}
 .pdf-memo b{color:var(--text);}
 .pdf-memo-row{
   display:flex;align-items:flex-start;gap:12px;padding:12px 16px;
@@ -539,18 +553,41 @@ body{display:flex;flex-direction:column;}
   background:linear-gradient(180deg,rgba(14,16,20,.55),var(--bg) 60%);
 }
 /* 아래 뒤로가기 바에 가리지 않도록 높이를 재서 비킨다 (_lqFitBar) */
-.qa-sw{width:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;
-  align-items:center;gap:6px;padding:18px;cursor:pointer;
-  background:var(--panel2);border:2px solid var(--line);border-radius:18px;
-  color:var(--dim);transition:background .15s,border-color .15s,color .15s;}
-.qa-sw:hover{border-color:var(--gold);}
-.qa-sw-ic{font-size:36px;line-height:1;}
-.qa-sw-t{font-size:17px;font-weight:700;letter-spacing:.2px;}
-.qa-sw-s{font-size:12px;font-weight:800;letter-spacing:1.4px;opacity:.75;}
-.qa-sw.on{background:#13331f;border-color:#2ecc71;color:#eafff2;
-  box-shadow:0 0 0 0 rgba(46,204,113,.55);animation:qaSwPulse 1.6s infinite;}
-.qa-sw.on .qa-sw-s{opacity:1;color:#2ecc71;}
-@keyframes qaSwPulse{to{box-shadow:0 0 0 14px rgba(46,204,113,0);}}
+/* 꺼짐 = 파란 '누르세요' 버튼,  켜짐 = 빨간 LIVE (방송 중 표시와 같은 약속) */
+.qa-sw{width:100%;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:14px;
+  padding:13px 20px 13px 13px;cursor:pointer;text-align:left;
+  border:none;border-radius:999px;color:#fff;
+  background:linear-gradient(180deg,#4a9cf0,#2468b8);
+  box-shadow:0 8px 24px rgba(45,125,210,.5), inset 0 1px 0 rgba(255,255,255,.3);
+  transition:transform .08s, background .2s;-webkit-tap-highlight-color:transparent;}
+.qa-sw:active{transform:scale(.975);}
+.qa-sw-ic{width:60px;height:60px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);}
+.qa-sw-ic svg{width:30px;height:30px;fill:#fff;}
+.qa-sw-tx{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1;}
+.qa-sw-t{font-size:clamp(17px,5vw,21px);font-weight:800;letter-spacing:.2px;line-height:1.15;}
+.qa-sw-s{font-size:12px;font-weight:800;letter-spacing:1.5px;opacity:.85;
+  font-variant-numeric:tabular-nums;}
+.qa-sw-bars{display:none;align-items:center;gap:4px;height:30px;flex-shrink:0;}
+.qa-sw-bars i{display:block;width:5px;height:10px;border-radius:3px;background:#fff;
+  animation:qaSwBar .9s ease-in-out infinite;}
+.qa-sw-bars i:nth-child(2){animation-delay:.15s;}
+.qa-sw-bars i:nth-child(3){animation-delay:.3s;}
+.qa-sw-bars i:nth-child(4){animation-delay:.45s;}
+@keyframes qaSwBar{0%,100%{height:8px;}50%{height:28px;}}
+.qa-sw.on{background:linear-gradient(180deg,#ff5a5f,#d2232a);
+  box-shadow:0 0 0 0 rgba(255,90,95,.7), 0 8px 24px rgba(210,35,42,.55);
+  animation:qaSwPulse 1.4s infinite;}
+.qa-sw.on .qa-sw-ic{background:#fff;box-shadow:none;}
+.qa-sw.on .qa-sw-ic svg{fill:#d2232a;}
+.qa-sw.on .qa-sw-s{opacity:1;}
+.qa-sw.on .qa-sw-bars{display:flex;}
+@keyframes qaSwPulse{
+  0%{box-shadow:0 0 0 0 rgba(255,90,95,.7), 0 8px 24px rgba(210,35,42,.55);}
+  100%{box-shadow:0 0 0 16px rgba(255,90,95,0), 0 8px 24px rgba(210,35,42,.55);}
+}
+@media(prefers-reduced-motion:reduce){ .qa-sw.on, .qa-sw-bars i{animation:none;} }
 .qa-live-note{font-size:12px;color:var(--dim);margin-top:10px;line-height:1.5;}
 .qa-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;}
 .qa-cnt{font-size:11px;color:var(--dim);}
@@ -561,10 +598,20 @@ body{display:flex;flex-direction:column;}
 }
 .qa-send:hover:not(:disabled){background:var(--wine-dk);}
 .qa-send:disabled{background:var(--panel2);color:var(--dim);cursor:not-allowed;}
-.qa-hist{
-  flex:1;overflow-y:auto;background:var(--panel);
-  border:1px solid var(--line);border-radius:10px;padding:12px;
-}
+/* 보낸 질문 목록 — 보낸 게 없으면 아예 안 보이고, 있으면 작은 알약 하나.
+   누르면 펼쳐져 수정·삭제·답변 여부를 볼 수 있다. */
+.qa-hist{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;align-items:flex-start;}
+.qa-hist.empty{display:none;}
+.qa-hist-tg{display:inline-flex;align-items:center;gap:7px;cursor:pointer;flex-shrink:0;
+  background:var(--panel);border:1px solid var(--line);color:var(--gold);
+  font-size:12px;font-weight:700;letter-spacing:.4px;padding:9px 14px;border-radius:999px;}
+.qa-hist-n{background:var(--wine);color:#fff;border-radius:999px;min-width:20px;
+  padding:1px 7px;font-size:11px;font-weight:800;text-align:center;}
+.qa-hist-ar{color:var(--dim);font-size:11px;transition:transform .2s;}
+.qa-hist:not(.collapsed) .qa-hist-ar{transform:rotate(180deg);}
+.qa-hist #myQs{width:100%;margin-top:10px;overflow-y:auto;min-height:0;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;}
+.qa-hist.collapsed #myQs{display:none;}
 .qa-hist h3{
   font-size:12px;text-transform:uppercase;letter-spacing:1.1px;
   color:var(--gold);margin-bottom:10px;font-weight:700;
@@ -761,21 +808,42 @@ body{display:flex;flex-direction:column;}
 
 /* ═══ 소형 모바일 (≤560px) — 글자·여백을 한 단계 더 줄인다 ═══ */
 @media(max-width:560px){
-  /* 로고 한 글자 때문에 줄이 하나 더 생기던 문제 — 좁은 화면에선 뺀다 */
-  .logo{display:none;}
-  /* 버튼: 아이콘 위 · 글자 아래로 쌓아 좁은 폭에서도 이름이 다 보이게 */
+  /* ── 폰 상단바 ──────────────────────────────────────────────
+     윗줄 : 로고 · 연결상태 ……… 시계 · 언어   (전부 같은 높이의 알약)
+     아랫줄: 큰 버튼 한 줄 (아이콘 위, 이름 아래) */
+  .topbar{padding:7px 10px 8px;column-gap:6px;row-gap:7px;
+    background:linear-gradient(180deg,#1b2030,#0f131c);}
+  .logo{display:flex;width:30px;height:30px;font-size:10px;border-radius:8px;}
+  /* 남은 폭을 그대로 받는다(basis 0). auto 로 두면 내용이 길 때 로고만 남기고 줄이 바뀐다 */
+  .topbar-right{flex:1 1 0;min-width:0;justify-content:flex-start;gap:6px;}
+  .conn{order:-1;height:30px;padding:0 10px;border-radius:999px;
+    font-size:9px;letter-spacing:.7px;flex:0 1 auto;}
+  .conn .dot{width:7px;height:7px;flex-shrink:0;}
+  .clock{margin-left:auto;height:30px;display:inline-flex;align-items:center;
+    padding:0 9px;border-radius:8px;font-size:12.5px;letter-spacing:.8px;
+    background:transparent;border-color:transparent;}
+  .clock-tz{font-size:8.5px;margin-left:4px;}
+  .uilang{order:3;height:30px;padding:2px;gap:2px;border-radius:9px;align-items:stretch;}
+  .uilang-b{padding:0 8px;font-size:11px;border-radius:7px;display:inline-flex;align-items:center;}
+  .uilang .fl{margin-right:4px;}
+
   .topbar .btn{
-    flex-direction:column;justify-content:center;gap:1px;
-    font-size:10px;letter-spacing:0;line-height:1.2;
-    padding:5px 3px;min-height:46px;
+    position:relative;flex-direction:column;justify-content:center;gap:3px;
+    font-size:17px;letter-spacing:0;line-height:1;          /* ← 아이콘 크기 */
+    padding:6px 2px 5px;min-height:50px;border-radius:12px;
+    background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.03));
+    border:1px solid rgba(255,255,255,.11);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
   }
-  .topbar .btn>span:not(.badge){max-width:100%;}
-  .topbar .btn .badge{position:absolute;top:3px;right:4px;margin:0;}
-  .topbar .btn{position:relative;}
-  .topbar .btn .sync-dot{width:6px;height:6px;}
-  .clock{font-size:11.5px;padding:4px 7px;}
-  .uilang-b{padding:6px 8px;font-size:10.5px;}
-  .conn{font-size:7.5px;padding:4px 7px;letter-spacing:.4px;}
+  .topbar .btn>span:not(.badge){max-width:100%;font-size:10.5px;font-weight:700;
+    line-height:1.25;letter-spacing:.1px;}                  /* ← 이름 */
+  .topbar .btn:active{transform:scale(.96);}
+  .topbar .btn .badge{position:absolute;top:4px;right:5px;margin:0;font-size:10px;}
+  .topbar .btn .sync-dot{width:10px;height:10px;margin:3px 0 4px;
+    box-shadow:0 0 0 3px rgba(255,255,255,.08);}
+  .topbar .btn.sync-on{background:rgba(201,169,110,.2);border-color:var(--gold);}
+  .topbar .btn.sync-on .sync-dot{box-shadow:0 0 0 3px rgba(201,169,110,.25);}
+  .topbar .btn.open-now{background:var(--gold);border-color:var(--gold);color:#1a1a1a;}
   /* 안내 카드: 여백·글자 최적화 */
   .pdf-empty{padding:14px 12px;gap:10px;}
   .pdf-empty-icon{font-size:38px;}
@@ -847,9 +915,9 @@ body{display:flex;flex-direction:column;}
   <div class="topbar-right">
     <!-- 화면 언어 — 가장 먼저 보이도록 앞에 둔다 -->
     <div class="uilang">
-      <button class="uilang-b active" data-ui="en" title="English">🇬🇧 EN</button>
-      <button class="uilang-b" data-ui="es" title="Español">🇪🇸 ES</button>
-      <button class="uilang-b" data-ui="fr" title="Français">🇫🇷 FR</button>
+      <button class="uilang-b active" data-ui="en" title="English"><span class="fl">🇬🇧</span>EN</button>
+      <button class="uilang-b" data-ui="es" title="Español"><span class="fl">🇪🇸</span>ES</button>
+      <button class="uilang-b" data-ui="fr" title="Français"><span class="fl">🇫🇷</span>FR</button>
     </div>
 
     <!-- Clock KST -->
@@ -920,7 +988,8 @@ body{display:flex;flex-direction:column;}
       <div class="pdf-empty" id="pdfEmpty">
         <div class="pdf-empty-icon">📖</div>
         <div class="pdf-empty-title" id="tEmptyTitle">No material loaded</div>
-        <div class="pdf-memo">
+        <button class="guide-link" id="guideLink" style="display:none;">ⓘ <span id="tGuide">How to use</span></button>
+        <div class="pdf-memo" id="guideMemo">
           <div class="pdf-memo-row">
             <span class="pdf-memo-icon">☁️</span>
             <div id="tMemo1"></div>
@@ -971,9 +1040,9 @@ body{display:flex;flex-direction:column;}
       </button>
       <div class="qa-bar-title" id="tMatBar">📚 Materials — Download</div>
       <div class="uilang uilang-bar">
-        <button class="uilang-b" data-ui="en" title="English">🇬🇧 EN</button>
-        <button class="uilang-b" data-ui="es" title="Español">🇪🇸 ES</button>
-        <button class="uilang-b" data-ui="fr" title="Français">🇫🇷 FR</button>
+        <button class="uilang-b" data-ui="en" title="English"><span class="fl">🇬🇧</span>EN</button>
+        <button class="uilang-b" data-ui="es" title="Español"><span class="fl">🇪🇸</span>ES</button>
+        <button class="uilang-b" data-ui="fr" title="Français"><span class="fl">🇫🇷</span>FR</button>
       </div>
     </div>
     <div class="qa-stage">
@@ -994,9 +1063,9 @@ body{display:flex;flex-direction:column;}
       </button>
       <div class="qa-bar-title" id="tQzBar">&#128221; Pre-course Survey</div>
       <div class="uilang uilang-bar">
-        <button class="uilang-b" data-ui="en" title="English">🇬🇧 EN</button>
-        <button class="uilang-b" data-ui="es" title="Español">🇪🇸 ES</button>
-        <button class="uilang-b" data-ui="fr" title="Français">🇫🇷 FR</button>
+        <button class="uilang-b" data-ui="en" title="English"><span class="fl">🇬🇧</span>EN</button>
+        <button class="uilang-b" data-ui="es" title="Español"><span class="fl">🇪🇸</span>ES</button>
+        <button class="uilang-b" data-ui="fr" title="Français"><span class="fl">🇫🇷</span>FR</button>
       </div>
     </div>
     <div class="qa-stage">
@@ -1021,9 +1090,9 @@ body{display:flex;flex-direction:column;}
       </button>
       <div class="qa-bar-title" id="tQaBar">💬 Q&amp;A — Ask a Question</div>
       <div class="uilang uilang-bar">
-        <button class="uilang-b" data-ui="en" title="English">🇬🇧 EN</button>
-        <button class="uilang-b" data-ui="es" title="Español">🇪🇸 ES</button>
-        <button class="uilang-b" data-ui="fr" title="Français">🇫🇷 FR</button>
+        <button class="uilang-b" data-ui="en" title="English"><span class="fl">🇬🇧</span>EN</button>
+        <button class="uilang-b" data-ui="es" title="Español"><span class="fl">🇪🇸</span>ES</button>
+        <button class="uilang-b" data-ui="fr" title="Français"><span class="fl">🇫🇷</span>FR</button>
       </div>
     </div>
     <div class="qa-stage">
@@ -1037,16 +1106,23 @@ body{display:flex;flex-direction:column;}
           <button class="qa-send" id="btnSend" disabled>Send</button>
         </div>
       </div>
-      <div class="qa-hist">
-        <h3>📋 <span id="tQaMine">My Questions</span></h3>
+      <div class="qa-hist empty collapsed" id="qaHist">
+        <button class="qa-hist-tg" id="qaHistTg" aria-expanded="false">
+          <span>📋</span><span id="tQaMine">My Questions</span>
+          <span class="qa-hist-n" id="qaHistN">0</span>
+          <span class="qa-hist-ar">▾</span>
+        </button>
         <div id="myQs"><div class="qa-empty">No questions yet.</div></div>
       </div>
     </div>
     <div class="qa-livebar" id="qaLive">
       <button class="qa-sw" id="btnLiveSw" aria-pressed="false">
-        <span class="qa-sw-ic" id="qaSwIc">🎤</span>
-        <span class="qa-sw-t"  id="qaSwT">Tap to speak</span>
-        <span class="qa-sw-s"  id="qaSwS">OFF</span>
+        <span class="qa-sw-ic" id="qaSwIc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15zm6-3.5a1 1 0 0 0-2 0 4 4 0 0 1-8 0 1 1 0 0 0-2 0 6 6 0 0 0 5 5.91V20H8.5a1 1 0 0 0 0 2h7a1 1 0 0 0 0-2H13v-2.59a6 6 0 0 0 5-5.91z"/></svg></span>
+        <span class="qa-sw-tx">
+          <span class="qa-sw-t" id="qaSwT">Tap to speak</span>
+          <span class="qa-sw-s" id="qaSwS">MIC OFF</span>
+        </span>
+        <span class="qa-sw-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       </button>
       <div class="qa-live-note" id="qaSwNote">The instructor sees your words as you speak.</div>
     </div>
@@ -1162,7 +1238,7 @@ const T={
   banTitle:"Follow the Lecturer's Slides",
   banSub:'Enable sync to automatically follow the page the lecturer is showing.',
   banYes:'Enable Sync', banNo:'Not Now',
-  emptyTitle:'No material loaded',
+  emptyTitle:'No material loaded', guide:'How to use',
   memo1:'<b>Get Materials</b><br>Tap <span class="key">📚 Materials</span> in the top bar → open it here with <span class="key">📖 Open</span>, or save it with <span class="key">⬇</span>',
   memo2:'<b>Page Navigation</b><br><span class="nav-mouse"><span class="key">Left-click</span> next &nbsp;<span class="key">Right-click</span> prev &nbsp;<span class="key">← →</span> arrow keys</span><span class="nav-touch"><span class="key">👆 Swipe left</span> next &nbsp;<span class="key">Swipe right 👆</span> prev</span>',
   memo3:'<b>Sync with Lecturer</b><br>Toggle <span class="key sync-key">Sync: OFF</span> in the top bar to automatically follow the page the lecturer is currently showing',
@@ -1202,9 +1278,9 @@ const T={
   openFail:'Could not open here — opened in a new tab instead.',
   saveFail:'Opened in a new tab — use the ⬇ icon (top-right) to save it.',
   notConn:'Not connected to the lecture server.',
-  swOff:'Tap to speak', swOn:'Speaking — tap to stop',
+  swOff:'Tap to speak', swOn:'Tap to stop',
   swNote:'Tap once and speak. Tap again when you are done.',
-  swNoteOn:'The instructor is seeing your words right now.',
+  swNoteOn:'Your microphone is ON — the instructor sees your words now.',
   swAuto:'Microphone turned off after a minute of silence.',
   swNoSR:'This browser cannot listen. Please type your question instead.',
   lqFail:'Live relay unavailable — your words are not reaching the instructor. Please type and send instead.',
@@ -1217,7 +1293,7 @@ const T={
   banTitle:'Seguir las diapositivas del instructor',
   banSub:'Actíva la sincronización para seguir automáticamente la página que muestra el instructor.',
   banYes:'Activar', banNo:'Ahora no',
-  emptyTitle:'Ningún material abierto',
+  emptyTitle:'Ningún material abierto', guide:'Cómo usar',
   memo1:'<b>Obtener materiales</b><br>Pulsa <span class="key">📚 Materiales</span> arriba → ábrelo aquí con <span class="key">📖 Abrir</span> o guárdalo con <span class="key">⬇</span>',
   memo2:'<b>Cambiar de página</b><br><span class="nav-mouse"><span class="key">Clic izquierdo</span> siguiente &nbsp;<span class="key">Clic derecho</span> anterior &nbsp;<span class="key">← →</span> flechas</span><span class="nav-touch"><span class="key">👆 Desliza a la izquierda</span> siguiente &nbsp;<span class="key">Desliza a la derecha 👆</span> anterior</span>',
   memo3:'<b>Sincronizar con el instructor</b><br>Pulsa <span class="key sync-key">Sinc.: NO</span> arriba para seguir automáticamente la página que muestra el instructor',
@@ -1258,22 +1334,22 @@ const T={
   openFail:'No se pudo abrir aquí — se abrió en una pestaña nueva.',
   saveFail:'Se abrió en una pestaña nueva — usa el icono ⬇ (arriba a la derecha) para guardarlo.',
   notConn:'Sin conexión con el servidor de la clase.',
-  swOff:'Pulsa para hablar', swOn:'Hablando — pulsa para parar',
+  swOff:'Pulsa para hablar', swOn:'Pulsa para parar',
   swNote:'Pulsa una vez y habla. Vuelve a pulsar al terminar.',
-  swNoteOn:'El instructor está viendo tus palabras ahora mismo.',
+  swNoteOn:'Tu micrófono está ENCENDIDO — el instructor ve tus palabras.',
   swAuto:'Micrófono apagado tras un minuto en silencio.',
   swNoSR:'Este navegador no puede escuchar. Escribe tu pregunta.',
   lqFail:'Transmisión en vivo no disponible — el instructor no te está recibiendo. Escribe la pregunta y envíala.',
   pdfLib:'La librería PDF no se cargó — recarga la página.'
  },
  fr:{
-  openPdf:'Ouvrir le PDF', materials:'Documents', survey:'Questionnaire', qa:'Questions',
+  openPdf:'Ouvrir PDF', materials:'Documents', survey:'Sondage', qa:'Questions',
   syncOn:'Sync : ON', syncOff:'Sync : OFF',
   connWait:'En attente', connOk:'Connecté', connRe:'Reconnexion…',
   banTitle:'Suivre les diapositives du formateur',
   banSub:'Activez la synchronisation pour suivre automatiquement la page affichée par le formateur.',
   banYes:'Activer', banNo:'Plus tard',
-  emptyTitle:'Aucun document ouvert',
+  emptyTitle:'Aucun document ouvert', guide:'Mode d\'emploi',
   memo1:'<b>Obtenir les documents</b><br>Touchez <span class="key">📚 Documents</span> en haut → ouvrez-le ici avec <span class="key">📖 Ouvrir</span>, ou enregistrez-le avec <span class="key">⬇</span>',
   memo2:'<b>Changer de page</b><br><span class="nav-mouse"><span class="key">Clic gauche</span> suivante &nbsp;<span class="key">Clic droit</span> précédente &nbsp;<span class="key">← →</span> flèches</span><span class="nav-touch"><span class="key">👆 Glissez vers la gauche</span> suivante &nbsp;<span class="key">Glissez vers la droite 👆</span> précédente</span>',
   memo3:'<b>Synchroniser avec le formateur</b><br>Touchez <span class="key sync-key">Sync : OFF</span> en haut pour suivre automatiquement la page affichée par le formateur',
@@ -1314,9 +1390,9 @@ const T={
   openFail:'Impossible d\'ouvrir ici — ouvert dans un nouvel onglet.',
   saveFail:'Ouvert dans un nouvel onglet — utilisez l\'icône ⬇ (en haut à droite) pour l\'enregistrer.',
   notConn:'Pas de connexion au serveur du cours.',
-  swOff:'Touchez pour parler', swOn:'Parole en cours — touchez pour arrêter',
+  swOff:'Touchez pour parler', swOn:'Touchez pour arrêter',
   swNote:'Touchez une fois et parlez. Touchez à nouveau quand vous avez fini.',
-  swNoteOn:'Le formateur voit vos paroles en ce moment.',
+  swNoteOn:'Votre micro est ALLUMÉ — le formateur voit vos paroles.',
   swAuto:'Microphone coupé après une minute de silence.',
   swNoSR:'Ce navigateur ne peut pas écouter. Écrivez votre question.',
   lqFail:'Transmission en direct indisponible — le formateur ne vous reçoit pas. Écrivez votre question et envoyez-la.',
@@ -1349,7 +1425,7 @@ function applyUILang(){
   _txt('tBanTitle',t('banTitle'));
   const bs=document.querySelector('.sync-banner-sub'); if(bs) bs.textContent=t('banSub');
   _txt('syncBannerYes',t('banYes')); _txt('syncBannerNo',t('banNo'));
-  _txt('tEmptyTitle',t('emptyTitle'));
+  _txt('tEmptyTitle',t('emptyTitle')); _txt('tGuide',t('guide'));
   _htm('tMemo1',t('memo1')); _htm('tMemo2',t('memo2')); _htm('tMemo3',t('memo3'));
   _txt('tLiveSub',t('liveSub'));
   _htm('tMatBar',t('matBar')); _htm('tQzBar',t('qzBar')); _htm('tQaBar',t('qaBar'));
@@ -1387,8 +1463,12 @@ function toast(msg,ms=2200){
 const KST=new Intl.DateTimeFormat('en-GB',{
   timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false
 });
-setInterval(()=>{$('clockTime').textContent=KST.format(new Date());},1000);
-$('clockTime').textContent=KST.format(new Date());
+function _clockPaint(){
+  const s=KST.format(new Date());
+  $('clockTime').textContent = (window.innerWidth<=560) ? s.slice(0,5) : s;   // 폰에서는 시:분만
+}
+setInterval(_clockPaint,1000);
+_clockPaint();
 
 // ── CONNECTION ─────────────────────────────────────────────────────
 function setConn(on,lbl){
@@ -1890,17 +1970,44 @@ document.querySelectorAll('.uilang-b').forEach(function(b){
    어느 버튼을 눌러야 할지 헤매지 않도록. 한 번 고르면 다시 안 뜬다. */
 function initLangPick(){
   const box=$('langPick');
-  if(!box) return;
-  if(UILANG_SAVED){ box.classList.remove('on'); return; }
+  if(!box){ guideStart(); return; }
+  if(UILANG_SAVED){ box.classList.remove('on'); guideStart(); return; }
   box.classList.add('on');
   box.querySelectorAll('.langpick-b').forEach(function(b){
     b.onclick=function(){
       UILANG=b.dataset.ui;
       applyUILang();
       box.classList.remove('on');
+      guideStart();            // 언어를 고른 뒤부터 안내 시간을 잰다
     };
   });
 }
+
+/* 사용 안내 카드 — 처음 접속했을 때만 보여 주고 잠시 뒤 접는다.
+   계속 떠 있으면 화면만 차지한다. 다시 보고 싶으면 「ⓘ 사용법」을 누른다. */
+const GUIDE_SHOW_MS = 12000;      // 세 줄을 읽는 데 넉넉한 시간
+let _guideTm=null;
+function guideHide(){
+  clearTimeout(_guideTm); _guideTm=null;
+  const m=$('guideMemo'), l=$('guideLink');
+  if(m) m.classList.add('gone');
+  if(l) l.style.display='';
+  try{ localStorage.setItem('kac_guide_seen','1'); }catch(e){}
+}
+function guideShow(ms){
+  const m=$('guideMemo'), l=$('guideLink');
+  if(m) m.classList.remove('gone');
+  if(l) l.style.display='none';
+  clearTimeout(_guideTm);
+  _guideTm=setTimeout(guideHide, ms||GUIDE_SHOW_MS);
+}
+function guideStart(){
+  let seen=false;
+  try{ seen = localStorage.getItem('kac_guide_seen')==='1'; }catch(e){}
+  if(seen) guideHide(); else guideShow(GUIDE_SHOW_MS);
+}
+$('guideLink') && ($('guideLink').onclick=function(){ guideShow(20000); });
+$('guideMemo') && ($('guideMemo').onclick=function(){ guideHide(); });
 $('btnMaterials') && ($('btnMaterials').onclick=()=>{
   renderMaterials(); $('viewMat').classList.add('on'); syncTopButtons(); hintBack($('btnMatClose'));
 });
@@ -1955,7 +2062,19 @@ function _lqPush(text, isFinal){
 //   켜진 동안 경과 시간이 보이고, 1분간 말이 없으면 저절로 꺼진다.
 let _qaRec=null, _qaRecOn=false;
 const LQ_IDLE_MS = 60000;
+const LQ_NEWQ_MS = 8000;      // 이만큼 쉬었다 다시 말하면 새 질문으로 보고 앞의 말을 지운다
 let _lqOnAt=0, _lqHeardAt=0, _lqTick2=null, _lqBase='', _lqWant=false;
+let _lqFromSpeech=false;      // 입력칸 글이 '말'로 채워진 것인가 (직접 친 글은 지우지 않는다)
+let _lqResetNext=false;       // 강사가 「다음 질문」을 눌렀다 → 다음 말부터 새로 시작
+let _lqHostRef=null;
+
+function _lqFresh(){
+  if(_lqTimer){ clearTimeout(_lqTimer); _lqTimer=null; }   // 보내려고 기다리던 옛 글도 버린다
+  _lqBase=''; qaText.value=''; _lqFromSpeech=false;
+  $('qaCnt').textContent='0 / 500';
+  $('btnSend').disabled=true;
+}
+qaText.addEventListener('input', function(){ _lqFromSpeech=false; });
 
 /* 화면 맨 아래 '강의로 돌아가기' 바는 폭·높이에 따라 떴다 사라졌다 한다.
    미디어 쿼리로 짐작하지 말고 실제로 떠 있는지 재서 그만큼만 비켜준다. */
@@ -1986,15 +2105,14 @@ function _lqSwPaint(){
   const sw=$('btnLiveSw'); if(!sw) return;
   sw.classList.toggle('on', _qaRecOn);
   sw.setAttribute('aria-pressed', _qaRecOn?'true':'false');
-  $('qaSwIc').textContent = _qaRecOn ? '🔴' : '🎤';
   $('qaSwT').textContent  = t(_qaRecOn ? 'swOn' : 'swOff');
   if(_qaRecOn){
     const sec=Math.floor((Date.now()-_lqOnAt)/1000);
     const left=Math.max(0, Math.ceil((LQ_IDLE_MS-(Date.now()-_lqHeardAt))/1000));
-    $('qaSwS').textContent='ON  '+String(Math.floor(sec/60)).padStart(2,'0')+':'
+    $('qaSwS').textContent='● LIVE  '+String(Math.floor(sec/60)).padStart(2,'0')+':'
       +String(sec%60).padStart(2,'0')+(left<=15?('   ⏱'+left):'');
   }else{
-    $('qaSwS').textContent='OFF';
+    $('qaSwS').textContent='MIC OFF';
   }
   $('qaSwNote').textContent = t(_qaRecOn ? 'swNoteOn' : 'swNote');
 }
@@ -2004,8 +2122,22 @@ function lqStart(){
   if(!SR){ toast(t('swNoSR'),4000); return; }
   _lqWant=true;
   _lqOnAt=Date.now(); _lqHeardAt=Date.now();
-  _lqBase = qaText.value ? qaText.value+' ' : '';
+  // 마이크를 새로 켜면 새 질문이다. 앞서 말로 채워진 글은 비우고 시작한다.
+  // (직접 타이핑해 둔 글은 남겨서 뒤에 이어 붙인다)
+  if(_lqFromSpeech || !qaText.value.trim()) _lqFresh();
+  else _lqBase = qaText.value+' ';
+  _lqResetNext=false;
   _qaRecOn=true; _lqSwPaint();
+  // 강사가 「다음 질문」을 누르면 켜 둔 채로도 앞의 말을 지운다
+  if(db){
+    try{
+      _lqHostRef=db.ref('liveqa/'+SESSION+'/current');
+      _lqHostRef.on('value', function(s){
+        const v=s.val();
+        if(v && v.clear && v.cid==='host' && (v.ts||0) > _lqOnAt){ _lqFresh(); _lqResetNext=true; }
+      });
+    }catch(e){ _lqHostRef=null; }
+  }
   _lqPush('', false);                       // 강사 화면 칸을 비우고 대기 표시
   clearInterval(_lqTick2);
   _lqTick2=setInterval(function(){
@@ -2023,11 +2155,21 @@ function _lqOpenRec(SR){
   rec.interimResults=true;
   try{ rec.continuous=true; }catch(e){}
   rec.onresult=function(ev){
-    let s='';
-    for(let i=0;i<ev.results.length;i++) s+=ev.results[i][0].transcript;
-    s=s.trim();
+    const now=Date.now();
+    // 한참 쉬었다 다시 말하거나 강사가 「다음 질문」을 눌렀으면 → 여기서부터 새 질문
+    if(_lqResetNext || (_lqFromSpeech && qaText.value && now-_lqHeardAt > LQ_NEWQ_MS)){
+      rec._skip = ev.resultIndex;      // 이 인식기에 쌓인 앞 문장들은 건너뛴다
+      _lqBase=''; _lqResetNext=false;
+    }
+    // 문장 조각 사이에 띄어쓰기가 빠져 'forThis' 처럼 붙던 것도 여기서 바로잡는다
+    const parts=[];
+    for(let i=(rec._skip||0); i<ev.results.length; i++){
+      const x=String(ev.results[i][0].transcript||'').trim();
+      if(x) parts.push(x);
+    }
+    const s=parts.join(' ');
     if(!s) return;
-    _lqHeardAt=Date.now();
+    _lqHeardAt=now; _lqFromSpeech=true;
     qaText.value=(_lqBase+s).slice(0,500);
     $('qaCnt').textContent=qaText.value.length+' / 500';
     $('btnSend').disabled=qaText.value.trim().length===0;
@@ -2052,6 +2194,7 @@ function lqStop(auto){
   _lqWant=false;
   if(_qaRec){ try{ _qaRec.stop(); }catch(e){} _qaRec=null; }
   clearInterval(_lqTick2); _lqTick2=null;
+  if(_lqHostRef){ try{ _lqHostRef.off(); }catch(e){} _lqHostRef=null; }
   _qaRecOn=false; _lqSwPaint();
   if(qaText.value.trim()) _lqPush(qaText.value, true);   // 확정해서 올린다
   if(auto) toast(t('swAuto'),4000);
@@ -2068,6 +2211,12 @@ function lqStop(auto){
   sw.onclick=function(){ _qaRecOn ? lqStop(false) : lqStart(); };
   _lqSwPaint();
 })();
+
+$('qaHistTg') && ($('qaHistTg').onclick=function(){
+  const box=$('qaHist'); if(!box) return;
+  const col=box.classList.toggle('collapsed');
+  this.setAttribute('aria-expanded', col?'false':'true');
+});
 
 let qCache={};
 if(db)db.ref('questions/'+SESSION).on('value',snap=>{
@@ -2107,11 +2256,16 @@ function renderQs(){
   const c=$('myQs');
   const list=Object.entries(qCache).sort((a,b)=>b[1].timestamp-a[1].timestamp);
   const badge=$('qaBadge');
+  const box=$('qaHist'), cnt=$('qaHistN');
+  if(box) box.classList.toggle('empty', !list.length);
+  if(cnt) cnt.textContent=list.length;
   if(!list.length){
     c.innerHTML='<div class="qa-empty">'+t('qaNone')+'</div>';
     badge.classList.remove('show');
     return;
   }
+  // 고치는 중이면 펼쳐 둔다 (접혀 있으면 편집칸이 안 보인다)
+  if(box && qEditKey) box.classList.remove('collapsed');
   c.innerHTML='';
   let pend=0;
   list.forEach(function(e){
