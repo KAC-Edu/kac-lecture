@@ -590,6 +590,9 @@ body{display:flex;flex-direction:column;}
 @media(prefers-reduced-motion:reduce){ .qa-sw.on, .qa-sw-bars i{animation:none;} }
 .qa-live-note{font-size:12px;color:var(--dim);margin-top:10px;line-height:1.5;}
 .qa-live-note.warn{color:#ffd166;font-weight:700;}
+.qa-kb{display:block;width:100%;margin-top:10px;padding:13px 14px;border-radius:14px;border:2px solid #ffd166;
+  background:rgba(255,209,102,.14);color:#ffd166;font-size:15px;font-weight:800;letter-spacing:.2px;cursor:pointer;}
+.qa-kb:active{background:rgba(255,209,102,.28);}
 .qa-live-diag{font-family:'SF Mono',Menlo,monospace;font-size:10px;color:var(--dim);opacity:.8;margin-top:5px;letter-spacing:.2px;}
 .qa-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;}
 .qa-cnt{font-size:11px;color:var(--dim);}
@@ -1127,6 +1130,7 @@ body{display:flex;flex-direction:column;}
         <span class="qa-sw-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       </button>
       <div class="qa-live-note" id="qaSwNote">The instructor sees your words as you speak.</div>
+      <button class="qa-kb" id="btnLqKb" style="display:none;"><span aria-hidden="true">⌨️🎤</span> <span id="tLqKb">Use the keyboard microphone</span></button>
       <div class="qa-live-diag" id="qaSwDiag" style="display:none;"></div>
     </div>
     <div class="qa-back-bottom">
@@ -1291,6 +1295,9 @@ const T={
   swErrNet:'The voice service cannot be reached from this browser. Open this page in Chrome or Safari — or type your question.',
   swErrLang:'This phone cannot listen in {L}. Choose another language at the top, or type your question.',
   swDeaf:'I can\'t hear any {L}. Speak in {L}, or change the language at the top.',
+  swDeafIos:'This iPhone is not picking up your voice. Tap the yellow button and speak with the keyboard microphone.',
+  swKb:'Use the keyboard microphone',
+  swKbNote:'LIVE — tap the 🎤 on your keyboard and speak (or type). The instructor sees it now. Tap the red button when done.',
   swNoSR:'This browser cannot listen. Please type your question instead.',
   lqFail:'Live relay unavailable — your words are not reaching the instructor. Please type and send instead.',
   pdfLib:'PDF library not loaded — refresh the page.'
@@ -1353,6 +1360,9 @@ const T={
   swErrNet:'No se puede conectar con el servicio de voz desde este navegador. Abre la página en Chrome o Safari, o escribe tu pregunta.',
   swErrLang:'Este teléfono no puede escuchar en {L}. Elige otro idioma arriba o escribe tu pregunta.',
   swDeaf:'No oigo nada en {L}. Habla en {L} o cambia el idioma arriba.',
+  swDeafIos:'Este iPhone no capta tu voz. Toca el botón amarillo y habla con el micrófono del teclado.',
+  swKb:'Usar el micrófono del teclado',
+  swKbNote:'EN VIVO — toca el 🎤 del teclado y habla (o escribe). El instructor lo ve ahora. Toca el botón rojo al terminar.',
   swNoSR:'Este navegador no puede escuchar. Escribe tu pregunta.',
   lqFail:'Transmisión en vivo no disponible — el instructor no te está recibiendo. Escribe la pregunta y envíala.',
   pdfLib:'La librería PDF no se cargó — recarga la página.'
@@ -1415,6 +1425,9 @@ const T={
   swErrNet:'Le service vocal est inaccessible depuis ce navigateur. Ouvrez la page dans Chrome ou Safari, ou écrivez votre question.',
   swErrLang:'Ce téléphone ne peut pas écouter en {L}. Choisissez une autre langue en haut ou écrivez votre question.',
   swDeaf:'Je n\'entends rien en {L}. Parlez en {L} ou changez la langue en haut.',
+  swDeafIos:'Cet iPhone ne capte pas votre voix. Touchez le bouton jaune et parlez avec le micro du clavier.',
+  swKb:'Utiliser le micro du clavier',
+  swKbNote:'EN DIRECT — touchez le 🎤 du clavier et parlez (ou écrivez). Le formateur le voit. Touchez le bouton rouge à la fin.',
   swNoSR:'Ce navigateur ne peut pas écouter. Écrivez votre question.',
   lqFail:'Transmission en direct indisponible — le formateur ne vous reçoit pas. Écrivez votre question et envoyez-la.',
   pdfLib:'La bibliothèque PDF n\'a pas pu être chargée — rechargez la page.'
@@ -2105,7 +2118,15 @@ let _lqWake=null;             // 화면 꺼짐 방지
 /* 폰의 음성인식이 왜 글자를 못 만드는지 눈에 보이게 한다.
    (2026-12-02: 켜고 끄는 신호는 가는데 글자가 한 자도 안 만들어지는 폰이 있었다.
     오류를 조용히 삼키고 다시 열기만 반복해서 원인을 알 길이 없었다) */
-const LQ_BUILD='q9';          // 이 화면의 판 번호 — 강사 화면·서버 기록에서 폰이 어느 판인지 알 수 있게
+const LQ_BUILD='q10';
+/* [2026-12-02] 아이폰·아이패드(iOS 27)는 브라우저 종류와 상관없이(사파리·크롬 모두 같은 엔진)
+   "한 페이지에서 두 번째로 연 음성인식은 준비까지만 되고 소리가 안 들어온다"는 애플 쪽 버그가 있다
+   (WebKit bug 321436, 미해결). 서버 기록 'q9 on#2 A st2 au2 so0 sp0 rs0 … iPhone OS 27.2.1 CriOS/158' 이 정확히 그 모양.
+   그래서 iOS 에서는 ① 인식기를 열기 전에 짧은 음성합성 한 마디로 소리 장치를 깨우고(보고된 우회법)
+   ② 끌 때 abort() 로 자르지 않고 ③ 그래도 안 들리면 '키보드 마이크'로 바로 넘어가게 한다. */
+const LQ_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent||'') || (navigator.platform==='MacIntel' && (navigator.maxTouchPoints||0)>1);
+let _lqKb=false;              // 키보드(받아쓰기·타이핑) 실시간 모드
+let _lqPriming=false, _lqPrimeTok=0, _lqPrimeU=null, _lqPrimeLog='';          // 이 화면의 판 번호 — 강사 화면·서버 기록에서 폰이 어느 판인지 알 수 있게
 let _lqOnCount=0;             // 이 페이지를 연 뒤 마이크를 몇 번째 켰는가
 let _lqRetried=false;         // 이번에 켠 뒤 '완전히 끊고 다시 열기'를 해 봤는가
 let _lqDiag={start:0, audio:0, sound:0, speech:0, res:0, ends:0, nomatch:0, errs:{}, err:'', net:0, quick:0};
@@ -2121,7 +2142,7 @@ function _lqDbg(){
   const d=_lqDiag, e=Object.keys(d.errs).map(function(k){ return k+'x'+d.errs[k]; }).join(',');
   return LQ_BUILD+' on#'+_lqOnCount+' '+(_lqNoCont?'B':'A')+' st'+d.start+' au'+d.audio+' so'+d.sound+' sp'+d.speech
        +' rs'+d.res+' en'+d.ends+' nm'+d.nomatch+(e?' err['+e+']':'')+' alive'+_lqAllRecs.filter(function(r){return !r._ended;}).length
-       +' wake'+(_lqWake?1:0)+(_lqRetried?' rt1':'')+' '+Math.round((Date.now()-_lqOnAt)/1000)+'s | '+_lqUa();
+       +' wake'+(_lqWake?1:0)+(_lqRetried?' rt1':'')+(LQ_IOS?' ios pr['+_lqPrimeLog+']':'')+(_lqKb?' kb':'')+' '+Math.round((Date.now()-_lqOnAt)/1000)+'s | '+_lqUa();
 }
 let _lqDiagSent=false;
 /* 인식기를 확실히 끝낸다.
@@ -2133,8 +2154,9 @@ let _lqAllRecs=[];
 function _lqKill(rec, graceful){
   if(!rec || rec._dead) return;
   rec._dead=true;                                   // 이 뒤로 이 인식기가 내는 결과·오류는 무시한다
+  if(LQ_IOS) graceful=true;                         // iOS: abort 로 자르면 다음 인식기가 먹통이 된다는 보고
   try{ if(graceful) rec.stop(); else rec.abort(); }catch(e){}
-  if(graceful) setTimeout(function(){ if(!rec._ended){ try{ rec.abort(); }catch(e){} } }, 500);
+  if(graceful) setTimeout(function(){ if(!rec._ended){ try{ rec.abort(); }catch(e){} } }, LQ_IOS ? 8000 : 500);
 }
 function _lqKillAll(graceful){
   const alive=_lqAllRecs.filter(function(r){ return !r._ended; });
@@ -2180,7 +2202,60 @@ function _lqFresh(){
   $('qaCnt').textContent='0 / 500';
   $('btnSend').disabled=true;
 }
-qaText.addEventListener('input', function(){ _lqFromSpeech=false; });
+qaText.addEventListener('input', function(){
+  if(_qaRecOn){
+    // 켜 둔 동안 입력칸에 들어오는 글은 말이든 키보드 받아쓰기든 강사 화면에 바로 보인다
+    _lqHeardAt=Date.now(); _lqFromSpeech=true;
+    if(qaText.value.trim()) _lqGotAny=true;
+    _lqPush(qaText.value, false);
+    return;
+  }
+  _lqFromSpeech=false;
+});
+
+/* 음성인식이 안 듣는 폰 → 키보드의 마이크(받아쓰기)로 넘어간다. 켜 둔 상태(LIVE)는 그대로다. */
+function lqKbMode(){
+  if(!_qaRecOn) return;
+  _lqKb=true; _lqWant=false; _lqPrimeTok++; _lqPriming=false;
+  _lqKillAll(false); _qaRec=null;
+  _lqHeardAt=Date.now();
+  try{ qaText.focus(); }catch(e){}
+  _lqPush(qaText.value, false);
+  _lqSwPaint();
+}
+
+/* iOS: 인식기를 열기 전에 음성합성 한 마디 — 소리 장치를 다시 깨운다 */
+function _lqPrime(cb){
+  let done=false;
+  const fin=function(tag){ if(done) return; done=true; _lqPrimeLog=(_lqPrimeLog+tag).slice(-8); setTimeout(cb, 400); };
+  try{
+    const ss=window.speechSynthesis;
+    if(!ss || !window.SpeechSynthesisUtterance){ fin('x'); return; }
+    const u=new SpeechSynthesisUtterance('ok');
+    u.lang='en-US'; u.volume=0.05; u.rate=1.4;
+    u.onend=function(){ fin('e'); };
+    u.onerror=function(){ fin('r'); };
+    _lqPrimeU=u;                                    // 말이 끝나기 전에 치워지지 않게 붙들어 둔다
+    if(ss.speaking || ss.pending){ try{ ss.cancel(); }catch(e){} }
+    ss.speak(u);
+    setTimeout(function(){ fin('t'); }, 2500);      // 끝났다는 신호가 안 와도 진행한다
+  }catch(e){ fin('x'); }
+}
+function _lqOpenRec(SR){
+  if(!LQ_IOS){ _lqOpenRecNow(SR); return; }
+  if(_lqPriming) return;
+  _lqPriming=true; _lqRecAt=Date.now();
+  const tok=++_lqPrimeTok, t0=Date.now();
+  _lqPrime(function go(){
+    if(tok!==_lqPrimeTok) return;                   // 그 사이 껐거나 다시 켰다
+    if(!(_lqWant && _qaRecOn && !_qaRec)){ _lqPriming=false; return; }
+    // 앞의 인식기가 아직 안 끝났으면 조금 더 기다린다 (겹쳐 열지 않는다)
+    const alive=_lqAllRecs.some(function(r){ return !r._ended; });
+    if(alive && Date.now()-t0 < 4000){ setTimeout(go, 200); return; }
+    _lqPriming=false; _lqRecAt=Date.now();
+    _lqOpenRecNow(SR);
+  });
+}
 
 /* 화면 맨 아래 '강의로 돌아가기' 바는 폭·높이에 따라 떴다 사라졌다 한다.
    미디어 쿼리로 짐작하지 말고 실제로 떠 있는지 재서 그만큼만 비켜준다. */
@@ -2220,17 +2295,20 @@ function _lqSwPaint(){
   }else{
     $('qaSwS').textContent='MIC OFF';
   }
-  const deaf = _qaRecOn && !_lqGotAny && (Date.now()-_lqOnAt > 12000);
+  const deaf = _qaRecOn && !_lqKb && !_lqGotAny && (Date.now()-_lqOnAt > (LQ_IOS ? 6000 : 12000));
   const note=$('qaSwNote');
   const failed = !_qaRecOn && !!_lqErrMsg;
   note.textContent = failed ? _lqErrMsg
-                   : deaf ? t('swDeaf').split('{L}').join(_recLangName(qaLang))
+                   : (_qaRecOn && _lqKb) ? t('swKbNote')
+                   : deaf ? t(LQ_IOS ? 'swDeafIos' : 'swDeaf').split('{L}').join(_recLangName(qaLang))
                    : t(_qaRecOn ? 'swNoteOn' : 'swNote');
   note.classList.toggle('warn', deaf || failed);
+  const kb=$('btnLqKb');
+  if(kb){ kb.style.display = deaf ? '' : 'none'; if(deaf) $('tLqKb').textContent=t('swKb'); }
   // 진단 줄 — 켜고 4초가 지나도 글자가 없을 때, 그리고 실패해서 꺼졌을 때만 보인다
   const dg=$('qaSwDiag');
   if(dg){
-    const show = failed || (_qaRecOn && !_lqGotAny && Date.now()-_lqOnAt > 4000);
+    const show = failed || (_qaRecOn && !_lqKb && !_lqGotAny && Date.now()-_lqOnAt > 4000);
     dg.style.display = show ? '' : 'none';
     if(show) dg.textContent=_lqDiagText();
   }
@@ -2246,7 +2324,7 @@ function lqStart(){
   if(_lqFromSpeech || !qaText.value.trim()) _lqFresh();
   else _lqBase = qaText.value+' ';
   _lqResetNext=false; _lqGotAny=false;
-  _lqOnCount++; _lqRetried=false;
+  _lqOnCount++; _lqRetried=false; _lqKb=false; _lqPrimeTok++; _lqPriming=false; _lqPrimeLog='';
   _lqDiag={start:0, audio:0, sound:0, speech:0, res:0, ends:0, nomatch:0, errs:{}, err:'', net:0, quick:0}; _lqErrMsg=''; _lqDiagSent=false;
   _qaRecOn=true; _lqSwPaint();
   _lqWakeOn();
@@ -2267,15 +2345,15 @@ function lqStart(){
     const now=Date.now();
     if(now-_lqHeardAt > LQ_IDLE_MS){ lqStop(true); return; }   // 무음 자동 꺼짐
     // 인식기가 죽어 있으면 다시 연다. (화면엔 LIVE 인데 아무것도 안 듣는 상태를 막는다)
-    if(_lqWant && !_qaRec && now-_lqRecAt > 1200) _lqOpenRec(SR);
+    if(_lqWant && !_qaRec && !_lqPriming && now-_lqRecAt > 1200) _lqOpenRec(SR);
     // 켠 지 7초, 인식기는 열렸는데 글자가 0 → 이어 듣기가 안 먹는 폰일 수 있다. 한 마디씩 듣는 방식으로 바꾼다.
     // 두 번째로 켠 뒤부터: 인식기는 준비됐는데 소리가 전혀 안 잡히면(4.5초) 한 번 완전히 끊고
     // 2초 쉬었다 다시 연다. (끈 직후 바로 다시 열면 폰의 음성 서비스가 아직 안 풀린 경우가 있다)
-    if(!_lqGotAny && !_lqRetried && _lqOnCount>1 && _lqDiag.audio>0 && !_lqDiag.sound && !_lqDiag.speech && now-_lqOnAt > 4500){
+    if(_lqWant && !_lqGotAny && !_lqRetried && _lqOnCount>1 && _lqDiag.audio>0 && !_lqDiag.sound && !_lqDiag.speech && now-_lqOnAt > (LQ_IOS ? 6500 : 4500)){
       _lqRetried=true;
       _lqKillAll(false); _qaRec=null; _lqRecAt=now+800;
     }
-    if(!_lqNoCont && !_lqGotAny && _lqDiag.start>0 && now-_lqOnAt > (_lqRetried ? 11000 : 7000)){
+    if(_lqWant && !_lqNoCont && !_lqGotAny && _lqDiag.start>0 && now-_lqOnAt > (LQ_IOS ? 14000 : (_lqRetried ? 11000 : 7000))){
       _lqNoCont=true;
       _lqKillAll(false); _qaRec=null; _lqRecAt=now-800;      // 0.4초 뒤 감시 타이머가 새 방식으로 연다
     }
@@ -2286,10 +2364,12 @@ function lqStart(){
   }, 500);
   const leftover=_lqKillAll(false);
   _qaRec=null; _lqRecAt=Date.now();
-  setTimeout(function(){ if(_lqWant && _qaRecOn && !_qaRec) _lqOpenRec(SR); }, leftover ? 450 : 0);
+  // iOS: 음성합성은 '손가락으로 누른 그 순간' 안에서 불러야 소리가 난다 → 타이머를 거치지 않고 바로 연다
+  if(LQ_IOS) _lqOpenRec(SR);
+  else setTimeout(function(){ if(_lqWant && _qaRecOn && !_qaRec) _lqOpenRec(SR); }, leftover ? 450 : 0);
 }
 
-function _lqOpenRec(SR){
+function _lqOpenRecNow(SR){
   const rec=new SR();
   _qaRec=rec; _lqRecAt=Date.now();
   _lqAllRecs.push(rec); if(_lqAllRecs.length>12) _lqAllRecs=_lqAllRecs.filter(function(r){ return !r._ended; }).slice(-12);
@@ -2356,7 +2436,7 @@ function _lqOpenRec(SR){
 }
 
 function lqStop(auto){
-  _lqWant=false;
+  _lqWant=false; _lqKb=false; _lqPrimeTok++; _lqPriming=false;
   _lqKillAll(true); _qaRec=null;
   clearInterval(_lqTick2); _lqTick2=null;
   if(_lqHostRef){ try{ _lqHostRef.off(); }catch(e){} _lqHostRef=null; }
@@ -2376,6 +2456,7 @@ function lqStop(auto){
     return;
   }
   sw.onclick=function(){ _qaRecOn ? lqStop(false) : lqStart(); };
+  const kb=$('btnLqKb'); if(kb) kb.onclick=function(){ lqKbMode(); };
   _lqSwPaint();
 })();
 
