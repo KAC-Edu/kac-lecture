@@ -532,6 +532,20 @@ body{display:flex;flex-direction:column;}
 }
 .qa-ta:focus{border-color:var(--gold);}
 .qa-ta::placeholder{color:var(--dim);}
+.qa-live{text-align:center;margin:4px 0 20px;}
+.qa-sw{width:100%;max-width:340px;margin:0 auto;display:flex;flex-direction:column;
+  align-items:center;gap:6px;padding:22px 18px;cursor:pointer;
+  background:var(--panel2);border:2px solid var(--line);border-radius:18px;
+  color:var(--dim);transition:background .15s,border-color .15s,color .15s;}
+.qa-sw:hover{border-color:var(--gold);}
+.qa-sw-ic{font-size:36px;line-height:1;}
+.qa-sw-t{font-size:17px;font-weight:700;letter-spacing:.2px;}
+.qa-sw-s{font-size:12px;font-weight:800;letter-spacing:1.4px;opacity:.75;}
+.qa-sw.on{background:#13331f;border-color:#2ecc71;color:#eafff2;
+  box-shadow:0 0 0 0 rgba(46,204,113,.55);animation:qaSwPulse 1.6s infinite;}
+.qa-sw.on .qa-sw-s{opacity:1;color:#2ecc71;}
+@keyframes qaSwPulse{to{box-shadow:0 0 0 14px rgba(46,204,113,0);}}
+.qa-live-note{font-size:12px;color:var(--dim);margin-top:10px;line-height:1.5;}
 .qa-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;}
 .qa-cnt{font-size:11px;color:var(--dim);}
 .qa-send{
@@ -1008,16 +1022,21 @@ body{display:flex;flex-direction:column;}
     </div>
     <div class="qa-stage">
       <div class="qa-in">
+        <div class="qa-live" id="qaLive">
+          <button class="qa-sw" id="btnLiveSw" aria-pressed="false">
+            <span class="qa-sw-ic" id="qaSwIc">🎤</span>
+            <span class="qa-sw-t"  id="qaSwT">Tap to speak</span>
+            <span class="qa-sw-s"  id="qaSwS">OFF</span>
+          </button>
+          <div class="qa-live-note" id="qaSwNote">The instructor sees your words as you speak.</div>
+        </div>
         <h3>📝 <span id="tQaHead">Send a question (anonymous)</span></h3>
         <textarea id="qaText" class="qa-ta"
           placeholder="Type your question, or tap the mic to speak…"
           maxlength="500"></textarea>
         <div class="qa-row">
           <span class="qa-cnt" id="qaCnt">0 / 500</span>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <button class="qa-mic" id="btnMic" title="Ask by voice">🎤 <span id="tSpeak">Speak</span></button>
-            <button class="qa-send" id="btnSend" disabled>Send</button>
-          </div>
+          <button class="qa-send" id="btnSend" disabled>Send</button>
         </div>
       </div>
       <div class="qa-hist">
@@ -1176,6 +1195,12 @@ const T={
   openFail:'Could not open here — opened in a new tab instead.',
   saveFail:'Opened in a new tab — use the ⬇ icon (top-right) to save it.',
   notConn:'Not connected to the lecture server.',
+  swOff:'Tap to speak', swOn:'Speaking — tap to stop',
+  swNote:'Tap once and speak. Tap again when you are done.',
+  swNoteOn:'The instructor is seeing your words right now.',
+  swAuto:'Microphone turned off after a minute of silence.',
+  swNoSR:'This browser cannot listen. Please type your question instead.',
+  lqFail:'Live relay unavailable — your words are not reaching the instructor. Please type and send instead.',
   pdfLib:'PDF library not loaded — refresh the page.'
  },
  es:{
@@ -1226,6 +1251,12 @@ const T={
   openFail:'No se pudo abrir aquí — se abrió en una pestaña nueva.',
   saveFail:'Se abrió en una pestaña nueva — usa el icono ⬇ (arriba a la derecha) para guardarlo.',
   notConn:'Sin conexión con el servidor de la clase.',
+  swOff:'Pulsa para hablar', swOn:'Hablando — pulsa para parar',
+  swNote:'Pulsa una vez y habla. Vuelve a pulsar al terminar.',
+  swNoteOn:'El instructor está viendo tus palabras ahora mismo.',
+  swAuto:'Micrófono apagado tras un minuto en silencio.',
+  swNoSR:'Este navegador no puede escuchar. Escribe tu pregunta.',
+  lqFail:'Transmisión en vivo no disponible — el instructor no te está recibiendo. Escribe la pregunta y envíala.',
   pdfLib:'La librería PDF no se cargó — recarga la página.'
  },
  fr:{
@@ -1276,6 +1307,12 @@ const T={
   openFail:'Impossible d\'ouvrir ici — ouvert dans un nouvel onglet.',
   saveFail:'Ouvert dans un nouvel onglet — utilisez l\'icône ⬇ (en haut à droite) pour l\'enregistrer.',
   notConn:'Pas de connexion au serveur du cours.',
+  swOff:'Touchez pour parler', swOn:'Parole en cours — touchez pour arrêter',
+  swNote:'Touchez une fois et parlez. Touchez à nouveau quand vous avez fini.',
+  swNoteOn:'Le formateur voit vos paroles en ce moment.',
+  swAuto:'Microphone coupé après une minute de silence.',
+  swNoSR:'Ce navigateur ne peut pas écouter. Écrivez votre question.',
+  lqFail:'Transmission en direct indisponible — le formateur ne vous reçoit pas. Écrivez votre question et envoyez-la.',
   pdfLib:'La bibliothèque PDF n\'a pas pu être chargée — rechargez la page.'
  }
 };
@@ -1326,6 +1363,7 @@ function applyUILang(){
   }catch(_){}
   try{ qzLang = UILANG; }catch(_){}
 
+  try{ if(typeof _lqSwPaint==='function') _lqSwPaint(); }catch(_){}
   try{ updateSubHint(); }catch(_){}
   try{ syncTopButtons(); }catch(_){}
   if(typeof renderMaterials==='function' && $('viewMat') && $('viewMat').classList.contains('on')) renderMaterials();
@@ -1579,6 +1617,7 @@ $('btnSend').onclick=sendQ;
 
 async function sendQ(){
   if(!db){toast(t('connErr'),3000);return;}
+  if(_qaRecOn) lqStop(false);     // 보내면 마이크는 내려놓는다
   const txt=qaText.value.trim();if(!txt)return;
   $('btnSend').disabled=true;$('btnSend').textContent=t('sending');
   try{
@@ -1878,7 +1917,7 @@ document.querySelectorAll('.qa-lang').forEach(b=>{
    강사 화면 오른쪽 칸에 차오른다. 번역은 강사 화면에서 한다. */
 function _recLangOf(l){ return l==='es' ? 'es-ES' : l==='fr' ? 'fr-FR' : 'en-US'; }
 
-let _lqLastPush=0, _lqTimer=null, _lqSeq=0;
+let _lqLastPush=0, _lqTimer=null, _lqSeq=0, _lqFail=0;
 function _lqPush(text, isFinal){
   if(!db) return;
   const send=function(){
@@ -1887,7 +1926,13 @@ function _lqPush(text, isFinal){
       text:String(text||'').slice(0,500),
       lang:qaLang, cid:CID, seq:(++_lqSeq),
       isFinal:!!isFinal, ts:Date.now()
-    }).catch(function(){});
+    }).then(function(){ _lqFail=0; })
+      .catch(function(e){
+        // 조용히 삼키면 '말했는데 아무 일도 안 일어난다'가 된다. 한 번은 알려준다.
+        if(_lqFail++) return;
+        console.warn('[LiveQA]', e && e.message);
+        toast(t('lqFail'), 5000);
+      });
   };
   if(_lqTimer){ clearTimeout(_lqTimer); _lqTimer=null; }
   // 확정은 바로, 말하는 중은 0.3초에 한 번만 (연결 아끼기)
@@ -1895,38 +1940,99 @@ function _lqPush(text, isFinal){
   else _lqTimer=setTimeout(send, 300);
 }
 
-// ── 음성 질문 (브라우저 인식 → 텍스트박스 채움) ─────────────────
+// ── 음성 질문 : 가운데 ON/OFF 스위치 ───────────────────────────
+//   한 번 눌러 켜고, 다시 눌러 끈다. 누르고 있을 필요가 없다.
+//   (누르고 있는 방식은 인식이 열리기까지 0.2~0.5초가 걸려 첫 단어가 잘린다)
+//   켜진 동안 경과 시간이 보이고, 1분간 말이 없으면 저절로 꺼진다.
 let _qaRec=null, _qaRecOn=false;
+const LQ_IDLE_MS = 60000;
+let _lqOnAt=0, _lqHeardAt=0, _lqTick2=null, _lqBase='', _lqWant=false;
+
+function _lqSwPaint(){
+  const sw=$('btnLiveSw'); if(!sw) return;
+  sw.classList.toggle('on', _qaRecOn);
+  sw.setAttribute('aria-pressed', _qaRecOn?'true':'false');
+  $('qaSwIc').textContent = _qaRecOn ? '🔴' : '🎤';
+  $('qaSwT').textContent  = t(_qaRecOn ? 'swOn' : 'swOff');
+  if(_qaRecOn){
+    const sec=Math.floor((Date.now()-_lqOnAt)/1000);
+    const left=Math.max(0, Math.ceil((LQ_IDLE_MS-(Date.now()-_lqHeardAt))/1000));
+    $('qaSwS').textContent='ON  '+String(Math.floor(sec/60)).padStart(2,'0')+':'
+      +String(sec%60).padStart(2,'0')+(left<=15?('   ⏱'+left):'');
+  }else{
+    $('qaSwS').textContent='OFF';
+  }
+  $('qaSwNote').textContent = t(_qaRecOn ? 'swNoteOn' : 'swNote');
+}
+
+function lqStart(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast(t('swNoSR'),4000); return; }
+  _lqWant=true;
+  _lqOnAt=Date.now(); _lqHeardAt=Date.now();
+  _lqBase = qaText.value ? qaText.value+' ' : '';
+  _qaRecOn=true; _lqSwPaint();
+  _lqPush('', false);                       // 강사 화면 칸을 비우고 대기 표시
+  clearInterval(_lqTick2);
+  _lqTick2=setInterval(function(){
+    if(!_qaRecOn) return;
+    if(Date.now()-_lqHeardAt > LQ_IDLE_MS){ lqStop(true); return; }   // 무음 자동 꺼짐
+    _lqSwPaint();
+  }, 500);
+  _lqOpenRec(SR);
+}
+
+function _lqOpenRec(SR){
+  const rec=new SR();
+  _qaRec=rec;
+  rec.lang=_recLangOf(qaLang);
+  rec.interimResults=true;
+  try{ rec.continuous=true; }catch(e){}
+  rec.onresult=function(ev){
+    let s='';
+    for(let i=0;i<ev.results.length;i++) s+=ev.results[i][0].transcript;
+    s=s.trim();
+    if(!s) return;
+    _lqHeardAt=Date.now();
+    qaText.value=(_lqBase+s).slice(0,500);
+    $('qaCnt').textContent=qaText.value.length+' / 500';
+    $('btnSend').disabled=qaText.value.trim().length===0;
+    _lqPush(qaText.value, false);
+  };
+  rec.onerror=function(ev){
+    if(ev.error==='not-allowed'){ toast(t('micDenied'),4000); lqStop(false); return; }
+    if(ev.error==='no-speech' || ev.error==='aborted') return;   // 자동 재시작에 맡긴다
+  };
+  rec.onend=function(){
+    _qaRec=null;
+    // 브라우저가 중간에 끊어도 켜둔 동안은 다시 연다 (continuous 미지원 폰 포함)
+    if(_lqWant && _qaRecOn){
+      _lqBase = qaText.value ? qaText.value+' ' : '';
+      setTimeout(function(){ if(_lqWant && _qaRecOn) _lqOpenRec(SR); }, 250);
+    }
+  };
+  try{ rec.start(); }catch(e){}
+}
+
+function lqStop(auto){
+  _lqWant=false;
+  if(_qaRec){ try{ _qaRec.stop(); }catch(e){} _qaRec=null; }
+  clearInterval(_lqTick2); _lqTick2=null;
+  _qaRecOn=false; _lqSwPaint();
+  if(qaText.value.trim()) _lqPush(qaText.value, true);   // 확정해서 올린다
+  if(auto) toast(t('swAuto'),4000);
+}
+
 (function(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  const mic=$('btnMic');
-  if(!SR){ if(mic) mic.style.display='none'; return; }  // 미지원 브라우저는 숨김
-  mic.onclick=()=>{
-    if(_qaRecOn){ try{_qaRec.stop();}catch(e){} return; }
-    _qaRec=new SR();
-    _qaRec.lang = _recLangOf(qaLang);
-    _qaRec.interimResults=true; _qaRec.continuous=false;
-    let base=qaText.value?qaText.value+' ':'';
-    _qaRec.onstart=()=>{
-      _qaRecOn=true; mic.classList.add('rec'); mic.textContent='⏹ Stop';
-      _lqPush('', false);   // 말 시작 — 강사 화면 칸을 비우고 대기 표시
-    };
-    _qaRec.onresult=e=>{
-      let s='';
-      for(let i=0;i<e.results.length;i++) s+=e.results[i][0].transcript;
-      qaText.value=(base+s).slice(0,500);
-      $('qaCnt').textContent=qaText.value.length+' / 500';
-      $('btnSend').disabled=qaText.value.trim().length===0;
-      _lqPush(qaText.value, false);          // 말하는 중 → 강사 화면
-    };
-    _qaRec.onerror=ev=>{ if(ev.error==='not-allowed') toast(t('micDenied'),3500); };
-    _qaRec.onend=()=>{
-      _qaRecOn=false; mic.classList.remove('rec');
-      mic.textContent='🎤 '+t('speak');
-      if(qaText.value.trim()) _lqPush(qaText.value, true);   // 말이 끝남 → 확정
-    };
-    try{ _qaRec.start(); }catch(e){}
-  };
+  const sw=$('btnLiveSw');
+  if(!sw) return;
+  if(!SR){                      // 음성인식 안 되는 폰 — 스위치를 숨기고 타이핑만
+    const box=$('qaLive'); if(box) box.style.display='none';
+    return;
+  }
+  sw.onclick=function(){ _qaRecOn ? lqStop(false) : lqStart(); };
+  _lqSwPaint();
 })();
 
 let qCache={};
