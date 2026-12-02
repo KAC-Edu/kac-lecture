@@ -2072,7 +2072,8 @@ function _lqPush(text, isFinal){
       lang:qaLang, cid:CID, seq:(++_lqSeq),
       isFinal:!!isFinal, ts:Date.now(),
       // 켜져 있는데 글자가 안 나올 때 강사 화면에서도 이유를 볼 수 있게
-      diag: (!_lqGotAny && (_lqErrMsg || (_qaRecOn && Date.now()-_lqOnAt > 4000))) ? _lqDiagText() : ''
+      diag: (!_lqGotAny && (_lqErrMsg || (_qaRecOn && Date.now()-_lqOnAt > 4000))) ? _lqDiagText() : '',
+      dbg: _lqDbg()
     }).then(function(){ _lqFail=0; })
       .catch(function(e){
         // 조용히 삼키면 '말했는데 아무 일도 안 일어난다'가 된다. 한 번은 알려준다.
@@ -2104,7 +2105,24 @@ let _lqWake=null;             // 화면 꺼짐 방지
 /* 폰의 음성인식이 왜 글자를 못 만드는지 눈에 보이게 한다.
    (2026-12-02: 켜고 끄는 신호는 가는데 글자가 한 자도 안 만들어지는 폰이 있었다.
     오류를 조용히 삼키고 다시 열기만 반복해서 원인을 알 길이 없었다) */
-let _lqDiag={start:0, audio:0, speech:0, res:0, err:'', net:0, quick:0};
+const LQ_BUILD='q9';          // 이 화면의 판 번호 — 강사 화면·서버 기록에서 폰이 어느 판인지 알 수 있게
+let _lqOnCount=0;             // 이 페이지를 연 뒤 마이크를 몇 번째 켰는가
+let _lqRetried=false;         // 이번에 켠 뒤 '완전히 끊고 다시 열기'를 해 봤는가
+let _lqDiag={start:0, audio:0, sound:0, speech:0, res:0, ends:0, nomatch:0, errs:{}, err:'', net:0, quick:0};
+function _lqUa(){
+  const u=navigator.userAgent||'';
+  const pick=function(re){ const m=u.match(re); return m?m[0].replace(/_/g,'.'):''; };
+  return [pick(/Android [\d.]+/)||pick(/iPhone OS [\d_]+/)||pick(/Windows NT [\d.]+/)||pick(/Mac OS X [\d_]+/),
+          pick(/SamsungBrowser\/[\d]+/)||pick(/CriOS\/\d+/)||pick(/EdgA?\/\d+/)||pick(/Chrome\/\d+/)||pick(/Version\/[\d.]+ .*Safari/),
+          /KAKAOTALK|NAVER|Line\/|FBAN|Instagram|; wv\)/.test(u)?'in-app':''].filter(Boolean).join(' ');
+}
+/* 서버에 항상 같이 남기는 상세 기록 (화면에는 안 보인다). 문제가 나면 이것만 읽으면 된다. */
+function _lqDbg(){
+  const d=_lqDiag, e=Object.keys(d.errs).map(function(k){ return k+'x'+d.errs[k]; }).join(',');
+  return LQ_BUILD+' on#'+_lqOnCount+' '+(_lqNoCont?'B':'A')+' st'+d.start+' au'+d.audio+' so'+d.sound+' sp'+d.speech
+       +' rs'+d.res+' en'+d.ends+' nm'+d.nomatch+(e?' err['+e+']':'')+' alive'+_lqAllRecs.filter(function(r){return !r._ended;}).length
+       +' wake'+(_lqWake?1:0)+(_lqRetried?' rt1':'')+' '+Math.round((Date.now()-_lqOnAt)/1000)+'s | '+_lqUa();
+}
 let _lqDiagSent=false;
 /* 인식기를 확실히 끝낸다.
    [2026-12-02] 폰에서 "한 번 질문하고 끈 뒤 다시 켜면 아무것도 안 들림"(mic ✓ sound ✓ voice ✗) 이 났다.
@@ -2127,8 +2145,8 @@ let _lqNoCont=false;          // 이어 듣기(continuous)가 안 먹는 폰 →
 let _lqErrMsg='';             // 마이크를 끈 뒤에도 남겨 둘 오류 안내
 function _lqDiagText(){
   const d=_lqDiag;
-  return 'mic '+(d.start?'✓':'✗')+' · sound '+(d.audio?'✓':'✗')+' · voice '+(d.speech?'✓':'✗')
-       +' · text '+d.res+(d.err?' · error: '+d.err:'')+(_lqNoCont?' · mode B':'');
+  return 'mic '+(d.start?'✓':'✗')+' · ready '+(d.audio?'✓':'✗')+' · voice '+((d.sound||d.speech)?'✓':'✗')
+       +' · text '+d.res+(d.err?' · error: '+d.err:'')+(_lqNoCont?' · mode B':'')+' · #'+_lqOnCount+' '+LQ_BUILD;
 }
 /* 고칠 수 없는 오류 — 조용히 되풀이하지 말고 끄고 이유를 알려 준다 */
 function _lqGiveUp(key){
@@ -2228,7 +2246,8 @@ function lqStart(){
   if(_lqFromSpeech || !qaText.value.trim()) _lqFresh();
   else _lqBase = qaText.value+' ';
   _lqResetNext=false; _lqGotAny=false;
-  _lqDiag={start:0, audio:0, speech:0, res:0, err:'', net:0, quick:0}; _lqErrMsg=''; _lqDiagSent=false;
+  _lqOnCount++; _lqRetried=false;
+  _lqDiag={start:0, audio:0, sound:0, speech:0, res:0, ends:0, nomatch:0, errs:{}, err:'', net:0, quick:0}; _lqErrMsg=''; _lqDiagSent=false;
   _qaRecOn=true; _lqSwPaint();
   _lqWakeOn();
   // 강사가 「다음 질문」을 누르면 켜 둔 채로도 앞의 말을 지운다
@@ -2250,7 +2269,13 @@ function lqStart(){
     // 인식기가 죽어 있으면 다시 연다. (화면엔 LIVE 인데 아무것도 안 듣는 상태를 막는다)
     if(_lqWant && !_qaRec && now-_lqRecAt > 1200) _lqOpenRec(SR);
     // 켠 지 7초, 인식기는 열렸는데 글자가 0 → 이어 듣기가 안 먹는 폰일 수 있다. 한 마디씩 듣는 방식으로 바꾼다.
-    if(!_lqNoCont && !_lqGotAny && _lqDiag.start>0 && now-_lqOnAt > 7000){
+    // 두 번째로 켠 뒤부터: 인식기는 준비됐는데 소리가 전혀 안 잡히면(4.5초) 한 번 완전히 끊고
+    // 2초 쉬었다 다시 연다. (끈 직후 바로 다시 열면 폰의 음성 서비스가 아직 안 풀린 경우가 있다)
+    if(!_lqGotAny && !_lqRetried && _lqOnCount>1 && _lqDiag.audio>0 && !_lqDiag.sound && !_lqDiag.speech && now-_lqOnAt > 4500){
+      _lqRetried=true;
+      _lqKillAll(false); _qaRec=null; _lqRecAt=now+800;
+    }
+    if(!_lqNoCont && !_lqGotAny && _lqDiag.start>0 && now-_lqOnAt > (_lqRetried ? 11000 : 7000)){
       _lqNoCont=true;
       _lqKillAll(false); _qaRec=null; _lqRecAt=now-800;      // 0.4초 뒤 감시 타이머가 새 방식으로 연다
     }
@@ -2275,6 +2300,8 @@ function _lqOpenRec(SR){
   rec.onstart=function(){ if(!rec._dead) _lqDiag.start++; };
   rec.onaudiostart=function(){ if(!rec._dead) _lqDiag.audio++; };
   rec.onspeechstart=function(){ if(!rec._dead) _lqDiag.speech++; };
+  rec.onsoundstart=function(){ if(!rec._dead) _lqDiag.sound++; };
+  rec.onnomatch=function(){ if(!rec._dead) _lqDiag.nomatch++; };
   rec.onresult=function(ev){
     if(rec._dead) return;                           // 이미 끈 인식기가 늦게 보낸 결과
     rec._got=true; _lqDiag.res++; _lqDiag.err=''; _lqDiag.net=0; _lqDiag.quick=0;
@@ -2301,6 +2328,7 @@ function _lqOpenRec(SR){
   rec.onerror=function(ev){
     if(rec._dead) return;
     const e=String(ev && ev.error || 'unknown');
+    _lqDiag.errs[e]=(_lqDiag.errs[e]||0)+1;
     if(e==='no-speech' || e==='aborted') return;                 // 흔한 일 — 자동 재시작에 맡긴다
     _lqDiag.err=e;
     if(e==='not-allowed'){ _lqGiveUp('swErrDenied'); return; }
@@ -2313,6 +2341,7 @@ function _lqOpenRec(SR){
     rec._ended=true;
     if(_qaRec===rec) _qaRec=null;
     if(rec._dead) return;                           // 일부러 끈 것 — 다시 열지 않는다
+    _lqDiag.ends++;
     // 열자마자 닫히기를 되풀이하면(글자 한 번 못 받고 5번) 이 브라우저에서는 안 되는 것이다
     if(!rec._got && Date.now()-rec._t0 < 1500){ if(++_lqDiag.quick>=5 && !_lqGotAny && _lqWant){ _lqGiveUp('swErrBrowser'); return; } }
     else _lqDiag.quick=0;
