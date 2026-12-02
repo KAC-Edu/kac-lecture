@@ -590,6 +590,7 @@ body{display:flex;flex-direction:column;}
 @media(prefers-reduced-motion:reduce){ .qa-sw.on, .qa-sw-bars i{animation:none;} }
 .qa-live-note{font-size:12px;color:var(--dim);margin-top:10px;line-height:1.5;}
 .qa-live-note.warn{color:#ffd166;font-weight:700;}
+.qa-live-diag{font-family:'SF Mono',Menlo,monospace;font-size:10px;color:var(--dim);opacity:.8;margin-top:5px;letter-spacing:.2px;}
 .qa-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;}
 .qa-cnt{font-size:11px;color:var(--dim);}
 .qa-send{
@@ -1126,6 +1127,7 @@ body{display:flex;flex-direction:column;}
         <span class="qa-sw-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       </button>
       <div class="qa-live-note" id="qaSwNote">The instructor sees your words as you speak.</div>
+      <div class="qa-live-diag" id="qaSwDiag" style="display:none;"></div>
     </div>
     <div class="qa-back-bottom">
       <button id="btnQAClose2">← &nbsp;<span class="tBack">Back to Lecture</span></button>
@@ -1283,6 +1285,11 @@ const T={
   swNote:'Tap once and speak. Tap again when you are done.',
   swNoteOn:'Your microphone is ON — the instructor sees your words now.',
   swAuto:'Microphone turned off after a minute of silence.',
+  swErrDenied:'The microphone is blocked for this page. Allow the microphone in your browser, then tap again.',
+  swErrBrowser:'Voice input does not work in this browser. Open this page in Chrome (Android) or Safari (iPhone) — or just type your question.',
+  swErrMic:'The microphone is not available (another app may be using it).',
+  swErrNet:'The voice service cannot be reached from this browser. Open this page in Chrome or Safari — or type your question.',
+  swErrLang:'This phone cannot listen in {L}. Choose another language at the top, or type your question.',
   swDeaf:'I can\'t hear any {L}. Speak in {L}, or change the language at the top.',
   swNoSR:'This browser cannot listen. Please type your question instead.',
   lqFail:'Live relay unavailable — your words are not reaching the instructor. Please type and send instead.',
@@ -1340,6 +1347,11 @@ const T={
   swNote:'Pulsa una vez y habla. Vuelve a pulsar al terminar.',
   swNoteOn:'Tu micrófono está ENCENDIDO — el instructor ve tus palabras.',
   swAuto:'Micrófono apagado tras un minuto en silencio.',
+  swErrDenied:'El micrófono está bloqueado para esta página. Permítelo en el navegador y pulsa de nuevo.',
+  swErrBrowser:'La voz no funciona en este navegador. Abre esta página en Chrome (Android) o Safari (iPhone), o escribe tu pregunta.',
+  swErrMic:'El micrófono no está disponible (otra aplicación puede estar usándolo).',
+  swErrNet:'No se puede conectar con el servicio de voz desde este navegador. Abre la página en Chrome o Safari, o escribe tu pregunta.',
+  swErrLang:'Este teléfono no puede escuchar en {L}. Elige otro idioma arriba o escribe tu pregunta.',
   swDeaf:'No oigo nada en {L}. Habla en {L} o cambia el idioma arriba.',
   swNoSR:'Este navegador no puede escuchar. Escribe tu pregunta.',
   lqFail:'Transmisión en vivo no disponible — el instructor no te está recibiendo. Escribe la pregunta y envíala.',
@@ -1397,6 +1409,11 @@ const T={
   swNote:'Touchez une fois et parlez. Touchez à nouveau quand vous avez fini.',
   swNoteOn:'Votre micro est ALLUMÉ — le formateur voit vos paroles.',
   swAuto:'Microphone coupé après une minute de silence.',
+  swErrDenied:'Le micro est bloqué pour cette page. Autorisez-le dans le navigateur, puis touchez à nouveau.',
+  swErrBrowser:'La saisie vocale ne fonctionne pas dans ce navigateur. Ouvrez cette page dans Chrome (Android) ou Safari (iPhone), ou écrivez votre question.',
+  swErrMic:'Le micro n\'est pas disponible (une autre application l\'utilise peut-être).',
+  swErrNet:'Le service vocal est inaccessible depuis ce navigateur. Ouvrez la page dans Chrome ou Safari, ou écrivez votre question.',
+  swErrLang:'Ce téléphone ne peut pas écouter en {L}. Choisissez une autre langue en haut ou écrivez votre question.',
   swDeaf:'Je n\'entends rien en {L}. Parlez en {L} ou changez la langue en haut.',
   swNoSR:'Ce navigateur ne peut pas écouter. Écrivez votre question.',
   lqFail:'Transmission en direct indisponible — le formateur ne vous reçoit pas. Écrivez votre question et envoyez-la.',
@@ -1488,12 +1505,19 @@ if(db)db.ref('.info/connected').on('value',s=>{
 
 // ── PRESENCE ───────────────────────────────────────────────────────
 // Register this student in Firebase so instructor can see headcount
+// [2026-12-02] 예전에는 페이지를 열 때 한 번만 등록했다. 폰 화면이 꺼지거나 잠깐 끊기면
+// 서버가 등록을 지우는데(onDisconnect), 다시 붙어도 재등록을 안 해서 강사 화면의
+// 접속자 수가 0 으로 남았다. 연결될 때마다 다시 등록한다.
 let _presRef=null;
 if(db){
   _presRef=db.ref('presence/'+SESSION+'/'+CID);
-  _presRef.set(true);
-  // Remove on disconnect
-  _presRef.onDisconnect().remove();
+  db.ref('.info/connected').on('value', function(s){
+    if(!s.val()) return;
+    try{
+      _presRef.onDisconnect().remove();
+      _presRef.set(true);
+    }catch(e){}
+  });
 }
 
 // ── SUBTITLE STATUS HINT ───────────────────────────────────────────
@@ -2046,7 +2070,9 @@ function _lqPush(text, isFinal){
     db.ref('liveqa/'+SESSION+'/current').set({
       text:String(text||'').slice(0,500),
       lang:qaLang, cid:CID, seq:(++_lqSeq),
-      isFinal:!!isFinal, ts:Date.now()
+      isFinal:!!isFinal, ts:Date.now(),
+      // 켜져 있는데 글자가 안 나올 때 강사 화면에서도 이유를 볼 수 있게
+      diag: (!_lqGotAny && (_lqErrMsg || (_qaRecOn && Date.now()-_lqOnAt > 4000))) ? _lqDiagText() : ''
     }).then(function(){ _lqFail=0; })
       .catch(function(e){
         // 조용히 삼키면 '말했는데 아무 일도 안 일어난다'가 된다. 한 번은 알려준다.
@@ -2075,6 +2101,24 @@ let _lqHostRef=null;
 let _lqRecAt=0;               // 인식기를 마지막으로 연 시각 (죽었는지 감시용)
 let _lqGotAny=false;          // 이번에 켠 뒤 한 번이라도 알아들었는가
 let _lqWake=null;             // 화면 꺼짐 방지
+/* 폰의 음성인식이 왜 글자를 못 만드는지 눈에 보이게 한다.
+   (2026-12-02: 켜고 끄는 신호는 가는데 글자가 한 자도 안 만들어지는 폰이 있었다.
+    오류를 조용히 삼키고 다시 열기만 반복해서 원인을 알 길이 없었다) */
+let _lqDiag={start:0, audio:0, speech:0, res:0, err:'', net:0, quick:0};
+let _lqDiagSent=false;
+let _lqNoCont=false;          // 이어 듣기(continuous)가 안 먹는 폰 → 한 마디씩 듣는 방식으로 바꾼다
+let _lqErrMsg='';             // 마이크를 끈 뒤에도 남겨 둘 오류 안내
+function _lqDiagText(){
+  const d=_lqDiag;
+  return 'mic '+(d.start?'✓':'✗')+' · sound '+(d.audio?'✓':'✗')+' · voice '+(d.speech?'✓':'✗')
+       +' · text '+d.res+(d.err?' · error: '+d.err:'')+(_lqNoCont?' · mode B':'');
+}
+/* 고칠 수 없는 오류 — 조용히 되풀이하지 말고 끄고 이유를 알려 준다 */
+function _lqGiveUp(key){
+  _lqErrMsg=t(key).split('{L}').join(_recLangName(qaLang));
+  lqStop(false);
+  toast(_lqErrMsg, 7000);
+}
 
 /* 폰을 책상에 두고 말하면 화면이 꺼지면서 인식도 같이 멈춘다. 켜 둔 동안은 화면을 깨워 둔다. */
 function _lqWakeOn(){
@@ -2145,8 +2189,18 @@ function _lqSwPaint(){
   }
   const deaf = _qaRecOn && !_lqGotAny && (Date.now()-_lqOnAt > 12000);
   const note=$('qaSwNote');
-  note.textContent = deaf ? t('swDeaf').split('{L}').join(_recLangName(qaLang)) : t(_qaRecOn ? 'swNoteOn' : 'swNote');
-  note.classList.toggle('warn', deaf);
+  const failed = !_qaRecOn && !!_lqErrMsg;
+  note.textContent = failed ? _lqErrMsg
+                   : deaf ? t('swDeaf').split('{L}').join(_recLangName(qaLang))
+                   : t(_qaRecOn ? 'swNoteOn' : 'swNote');
+  note.classList.toggle('warn', deaf || failed);
+  // 진단 줄 — 켜고 4초가 지나도 글자가 없을 때, 그리고 실패해서 꺼졌을 때만 보인다
+  const dg=$('qaSwDiag');
+  if(dg){
+    const show = failed || (_qaRecOn && !_lqGotAny && Date.now()-_lqOnAt > 4000);
+    dg.style.display = show ? '' : 'none';
+    if(show) dg.textContent=_lqDiagText();
+  }
 }
 
 function lqStart(){
@@ -2159,6 +2213,7 @@ function lqStart(){
   if(_lqFromSpeech || !qaText.value.trim()) _lqFresh();
   else _lqBase = qaText.value+' ';
   _lqResetNext=false; _lqGotAny=false;
+  _lqDiag={start:0, audio:0, speech:0, res:0, err:'', net:0, quick:0}; _lqErrMsg=''; _lqDiagSent=false;
   _qaRecOn=true; _lqSwPaint();
   _lqWakeOn();
   // 강사가 「다음 질문」을 누르면 켜 둔 채로도 앞의 말을 지운다
@@ -2179,8 +2234,14 @@ function lqStart(){
     if(now-_lqHeardAt > LQ_IDLE_MS){ lqStop(true); return; }   // 무음 자동 꺼짐
     // 인식기가 죽어 있으면 다시 연다. (화면엔 LIVE 인데 아무것도 안 듣는 상태를 막는다)
     if(_lqWant && !_qaRec && now-_lqRecAt > 1200) _lqOpenRec(SR);
+    // 켠 지 7초, 인식기는 열렸는데 글자가 0 → 이어 듣기가 안 먹는 폰일 수 있다. 한 마디씩 듣는 방식으로 바꾼다.
+    if(!_lqNoCont && !_lqGotAny && _lqDiag.start>0 && now-_lqOnAt > 7000){
+      _lqNoCont=true;
+      if(_qaRec){ try{ _qaRec.abort(); }catch(e){} }
+    }
     // 강사 화면에 '아직 켜져 있다'고 5초마다 알린다. 끊기면 강사 화면이 스스로 대기로 돌아간다.
     if(now-_lqLastPush > 5000) _lqPush(qaText.value, false);
+    if(!_lqGotAny && !_lqDiagSent && now-_lqOnAt > 4200){ _lqDiagSent=true; _lqPush(qaText.value, false); }
     _lqSwPaint();
   }, 500);
   _lqOpenRec(SR);
@@ -2191,8 +2252,13 @@ function _lqOpenRec(SR){
   _qaRec=rec; _lqRecAt=Date.now();
   rec.lang=_recLangOf(qaLang);
   rec.interimResults=true;
-  try{ rec.continuous=true; }catch(e){}
+  try{ rec.continuous=!_lqNoCont; }catch(e){}
+  rec._t0=Date.now(); rec._got=false;
+  rec.onstart=function(){ _lqDiag.start++; };
+  rec.onaudiostart=function(){ _lqDiag.audio++; };
+  rec.onspeechstart=function(){ _lqDiag.speech++; };
   rec.onresult=function(ev){
+    rec._got=true; _lqDiag.res++; _lqDiag.err=''; _lqDiag.net=0; _lqDiag.quick=0;
     const now=Date.now();
     // 한참 쉬었다 다시 말하거나 강사가 「다음 질문」을 눌렀으면 → 여기서부터 새 질문
     if(_lqResetNext || (_lqFromSpeech && qaText.value && now-_lqHeardAt > LQ_NEWQ_MS)){
@@ -2214,11 +2280,20 @@ function _lqOpenRec(SR){
     _lqPush(qaText.value, false);
   };
   rec.onerror=function(ev){
-    if(ev.error==='not-allowed'){ toast(t('micDenied'),4000); lqStop(false); return; }
-    if(ev.error==='no-speech' || ev.error==='aborted') return;   // 자동 재시작에 맡긴다
+    const e=String(ev && ev.error || 'unknown');
+    if(e==='no-speech' || e==='aborted') return;                 // 흔한 일 — 자동 재시작에 맡긴다
+    _lqDiag.err=e;
+    if(e==='not-allowed'){ _lqGiveUp('swErrDenied'); return; }
+    if(e==='service-not-allowed'){ _lqGiveUp('swErrBrowser'); return; }
+    if(e==='audio-capture'){ _lqGiveUp('swErrMic'); return; }
+    if(e==='language-not-supported'){ _lqGiveUp('swErrLang'); return; }
+    if(e==='network'){ if(++_lqDiag.net>=3 && !_lqGotAny) _lqGiveUp('swErrNet'); return; }
   };
   rec.onend=function(){
     if(_qaRec===rec) _qaRec=null;
+    // 열자마자 닫히기를 되풀이하면(글자 한 번 못 받고 5번) 이 브라우저에서는 안 되는 것이다
+    if(!rec._got && Date.now()-rec._t0 < 1500){ if(++_lqDiag.quick>=5 && !_lqGotAny && _lqWant){ _lqGiveUp('swErrBrowser'); return; } }
+    else _lqDiag.quick=0;
     // 브라우저가 중간에 끊어도 켜둔 동안은 다시 연다 (continuous 미지원 폰 포함)
     if(_lqWant && _qaRecOn){
       _lqBase = qaText.value ? qaText.value+' ' : '';
