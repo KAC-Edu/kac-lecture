@@ -2106,6 +2106,23 @@ let _lqWake=null;             // 화면 꺼짐 방지
     오류를 조용히 삼키고 다시 열기만 반복해서 원인을 알 길이 없었다) */
 let _lqDiag={start:0, audio:0, speech:0, res:0, err:'', net:0, quick:0};
 let _lqDiagSent=false;
+/* 인식기를 확실히 끝낸다.
+   [2026-12-02] 폰에서 "한 번 질문하고 끈 뒤 다시 켜면 아무것도 안 들림"(mic ✓ sound ✓ voice ✗) 이 났다.
+   끌 때 stop() 만 불렀는데, 폰에 따라 stop() 으로는 인식기가 바로 끝나지 않고 마이크를 쥔 채 남는다.
+   그 상태에서 새 인식기를 열면 새 인식기에는 빈 소리만 들어온다.
+   그래서 — 끌 때는 stop() 뒤에 abort() 로 확실히 끝내고, 켤 때는 남은 것이 없는지 먼저 정리한다. */
+let _lqAllRecs=[];
+function _lqKill(rec, graceful){
+  if(!rec || rec._dead) return;
+  rec._dead=true;                                   // 이 뒤로 이 인식기가 내는 결과·오류는 무시한다
+  try{ if(graceful) rec.stop(); else rec.abort(); }catch(e){}
+  if(graceful) setTimeout(function(){ if(!rec._ended){ try{ rec.abort(); }catch(e){} } }, 500);
+}
+function _lqKillAll(graceful){
+  const alive=_lqAllRecs.filter(function(r){ return !r._ended; });
+  alive.forEach(function(r){ _lqKill(r, graceful); });
+  return alive.length;
+}
 let _lqNoCont=false;          // 이어 듣기(continuous)가 안 먹는 폰 → 한 마디씩 듣는 방식으로 바꾼다
 let _lqErrMsg='';             // 마이크를 끈 뒤에도 남겨 둘 오류 안내
 function _lqDiagText(){
@@ -2136,9 +2153,7 @@ document.addEventListener('visibilitychange', function(){
   if(document.visibilityState!=='visible' || !_qaRecOn) return;
   _lqWakeOn();
   _lqHeardAt=Date.now();                 // 꺼져 있던 시간은 '무음'으로 치지 않는다
-  if(_qaRec){ try{ _qaRec.abort(); }catch(e){} _qaRec=null; }
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(SR) _lqOpenRec(SR);
+  _lqKillAll(false); _qaRec=null; _lqRecAt=Date.now()-800;   // 0.4초 뒤 감시 타이머가 다시 연다
 });
 
 function _lqFresh(){
@@ -2237,27 +2252,31 @@ function lqStart(){
     // 켠 지 7초, 인식기는 열렸는데 글자가 0 → 이어 듣기가 안 먹는 폰일 수 있다. 한 마디씩 듣는 방식으로 바꾼다.
     if(!_lqNoCont && !_lqGotAny && _lqDiag.start>0 && now-_lqOnAt > 7000){
       _lqNoCont=true;
-      if(_qaRec){ try{ _qaRec.abort(); }catch(e){} }
+      _lqKillAll(false); _qaRec=null; _lqRecAt=now-800;      // 0.4초 뒤 감시 타이머가 새 방식으로 연다
     }
     // 강사 화면에 '아직 켜져 있다'고 5초마다 알린다. 끊기면 강사 화면이 스스로 대기로 돌아간다.
     if(now-_lqLastPush > 5000) _lqPush(qaText.value, false);
     if(!_lqGotAny && !_lqDiagSent && now-_lqOnAt > 4200){ _lqDiagSent=true; _lqPush(qaText.value, false); }
     _lqSwPaint();
   }, 500);
-  _lqOpenRec(SR);
+  const leftover=_lqKillAll(false);
+  _qaRec=null; _lqRecAt=Date.now();
+  setTimeout(function(){ if(_lqWant && _qaRecOn && !_qaRec) _lqOpenRec(SR); }, leftover ? 450 : 0);
 }
 
 function _lqOpenRec(SR){
   const rec=new SR();
   _qaRec=rec; _lqRecAt=Date.now();
+  _lqAllRecs.push(rec); if(_lqAllRecs.length>12) _lqAllRecs=_lqAllRecs.filter(function(r){ return !r._ended; }).slice(-12);
   rec.lang=_recLangOf(qaLang);
   rec.interimResults=true;
   try{ rec.continuous=!_lqNoCont; }catch(e){}
   rec._t0=Date.now(); rec._got=false;
-  rec.onstart=function(){ _lqDiag.start++; };
-  rec.onaudiostart=function(){ _lqDiag.audio++; };
-  rec.onspeechstart=function(){ _lqDiag.speech++; };
+  rec.onstart=function(){ if(!rec._dead) _lqDiag.start++; };
+  rec.onaudiostart=function(){ if(!rec._dead) _lqDiag.audio++; };
+  rec.onspeechstart=function(){ if(!rec._dead) _lqDiag.speech++; };
   rec.onresult=function(ev){
+    if(rec._dead) return;                           // 이미 끈 인식기가 늦게 보낸 결과
     rec._got=true; _lqDiag.res++; _lqDiag.err=''; _lqDiag.net=0; _lqDiag.quick=0;
     const now=Date.now();
     // 한참 쉬었다 다시 말하거나 강사가 「다음 질문」을 눌렀으면 → 여기서부터 새 질문
@@ -2280,6 +2299,7 @@ function _lqOpenRec(SR){
     _lqPush(qaText.value, false);
   };
   rec.onerror=function(ev){
+    if(rec._dead) return;
     const e=String(ev && ev.error || 'unknown');
     if(e==='no-speech' || e==='aborted') return;                 // 흔한 일 — 자동 재시작에 맡긴다
     _lqDiag.err=e;
@@ -2290,7 +2310,9 @@ function _lqOpenRec(SR){
     if(e==='network'){ if(++_lqDiag.net>=3 && !_lqGotAny) _lqGiveUp('swErrNet'); return; }
   };
   rec.onend=function(){
+    rec._ended=true;
     if(_qaRec===rec) _qaRec=null;
+    if(rec._dead) return;                           // 일부러 끈 것 — 다시 열지 않는다
     // 열자마자 닫히기를 되풀이하면(글자 한 번 못 받고 5번) 이 브라우저에서는 안 되는 것이다
     if(!rec._got && Date.now()-rec._t0 < 1500){ if(++_lqDiag.quick>=5 && !_lqGotAny && _lqWant){ _lqGiveUp('swErrBrowser'); return; } }
     else _lqDiag.quick=0;
@@ -2306,7 +2328,7 @@ function _lqOpenRec(SR){
 
 function lqStop(auto){
   _lqWant=false;
-  if(_qaRec){ try{ _qaRec.stop(); }catch(e){} _qaRec=null; }
+  _lqKillAll(true); _qaRec=null;
   clearInterval(_lqTick2); _lqTick2=null;
   if(_lqHostRef){ try{ _lqHostRef.off(); }catch(e){} _lqHostRef=null; }
   _qaRecOn=false; _lqSwPaint();
