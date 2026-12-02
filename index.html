@@ -829,6 +829,7 @@ body{display:flex;flex-direction:column;}
     <div class="uilang">
       <button class="uilang-b active" data-ui="en" title="English">🇬🇧 EN</button>
       <button class="uilang-b" data-ui="es" title="Español">🇪🇸 ES</button>
+      <button class="uilang-b" data-ui="fr" title="Français">🇫🇷 FR</button>
     </div>
 
     <!-- Clock KST -->
@@ -853,6 +854,7 @@ body{display:flex;flex-direction:column;}
     <div class="langpick-btns">
       <button class="langpick-b" data-ui="en">🇬🇧&nbsp; English</button>
       <button class="langpick-b" data-ui="es">🇪🇸&nbsp; Español</button>
+      <button class="langpick-b" data-ui="fr">🇫🇷&nbsp; Français</button>
     </div>
     <div class="langpick-s">You can change it anytime at the top of the screen.<br>
       Puedes cambiarlo en cualquier momento en la parte superior.</div>
@@ -951,6 +953,7 @@ body{display:flex;flex-direction:column;}
       <div class="uilang uilang-bar">
         <button class="uilang-b" data-ui="en" title="English">🇬🇧 EN</button>
         <button class="uilang-b" data-ui="es" title="Español">🇪🇸 ES</button>
+        <button class="uilang-b" data-ui="fr" title="Français">🇫🇷 FR</button>
       </div>
     </div>
     <div class="qa-stage">
@@ -973,6 +976,7 @@ body{display:flex;flex-direction:column;}
       <div class="uilang uilang-bar">
         <button class="uilang-b" data-ui="en" title="English">🇬🇧 EN</button>
         <button class="uilang-b" data-ui="es" title="Español">🇪🇸 ES</button>
+        <button class="uilang-b" data-ui="fr" title="Français">🇫🇷 FR</button>
       </div>
     </div>
     <div class="qa-stage">
@@ -999,6 +1003,7 @@ body{display:flex;flex-direction:column;}
       <div class="uilang uilang-bar">
         <button class="uilang-b" data-ui="en" title="English">🇬🇧 EN</button>
         <button class="uilang-b" data-ui="es" title="Español">🇪🇸 ES</button>
+        <button class="uilang-b" data-ui="fr" title="Français">🇫🇷 FR</button>
       </div>
     </div>
     <div class="qa-stage">
@@ -1222,6 +1227,56 @@ const T={
   saveFail:'Se abrió en una pestaña nueva — usa el icono ⬇ (arriba a la derecha) para guardarlo.',
   notConn:'Sin conexión con el servidor de la clase.',
   pdfLib:'La librería PDF no se cargó — recarga la página.'
+ },
+ fr:{
+  openPdf:'Ouvrir le PDF', materials:'Documents', survey:'Questionnaire', qa:'Questions',
+  syncOn:'Sync : ON', syncOff:'Sync : OFF',
+  connWait:'En attente', connOk:'Connecté', connRe:'Reconnexion…',
+  banTitle:'Suivre les diapositives du formateur',
+  banSub:'Activez la synchronisation pour suivre automatiquement la page affichée par le formateur.',
+  banYes:'Activer', banNo:'Plus tard',
+  emptyTitle:'Aucun document ouvert',
+  memo1:'<b>Obtenir les documents</b><br>Touchez <span class="key">📚 Documents</span> en haut → ouvrez-le ici avec <span class="key">📖 Ouvrir</span>, ou enregistrez-le avec <span class="key">⬇</span>',
+  memo2:'<b>Changer de page</b><br><span class="nav-mouse"><span class="key">Clic gauche</span> suivante &nbsp;<span class="key">Clic droit</span> précédente &nbsp;<span class="key">← →</span> flèches</span><span class="nav-touch"><span class="key">👆 Glissez vers la gauche</span> suivante &nbsp;<span class="key">Glissez vers la droite 👆</span> précédente</span>',
+  memo3:'<b>Synchroniser avec le formateur</b><br>Touchez <span class="key sync-key">Sync : OFF</span> en haut pour suivre automatiquement la page affichée par le formateur',
+  liveSub:'Sous-titres en direct',
+  subWait:'🎤 En attente du formateur…', subConn:'⚠️ Connexion au cours…',
+  subStart:'🎤 En attente du début du cours…',
+  back:'Retour au cours', backShort:'Retour',
+  matBar:'📚 Documents — Téléchargement',
+  matHelp:'<b>📖 Ouvrir</b> — ouvre le fichier ici même, sous les sous-titres. <b>⬇</b> — l\'enregistre sur votre appareil (dossier <b>Téléchargements</b>).',
+  matNone:'Aucun document publié pour le moment.',
+  matOpen:'📖 Ouvrir', matOpenEs:'📖 Español',
+  matOpenTip:'Ouvrir ici, sous les sous-titres', matSaveTip:'Enregistrer sur votre appareil (dossier Téléchargements)',
+  qzBar:'📝 Questionnaire préalable', qzSubmit:'Envoyer',
+  qzDoneT:'Réponses envoyées',
+  qzDoneS:'Merci. Le formateur présentera les résultats pendant le cours.',
+  qzNone:'Aucune question publiée pour le moment.',
+  qzMulti:'Cochez toutes les réponses qui conviennent', qzAll:'Veuillez répondre à toutes les questions.',
+  qzSent:'✅ Envoyé',
+  qaBar:'💬 Questions — Poser une question', qaHead:'Envoyer une question (anonyme)',
+  qaMine:'Mes questions', qaNone:'Aucune question pour le moment.',
+  qaPh:'Écrivez votre question, ou touchez le micro pour parler…',
+  speak:'Parler', send:'Envoyer', sending:'Envoi…',
+  sent:'✓ Question envoyée au formateur', sendFail:'Échec de l\'envoi. Réessayez.',
+  qaDone:'✓ Traitée', qaWait:'⏳ En attente',
+  qaEdit:'✎ Modifier', qaDel:'🗑 Supprimer', qaSave:'Enregistrer', qaCancel:'Annuler',
+  qaDelAsk:'Supprimer cette question ?', qaEdited:'(modifiée)',
+  qaEmptyText:'La question ne peut pas être vide.',
+  qaUpdated:'✓ Question modifiée', qaDeleted:'Question supprimée',
+  connErr:'Erreur de connexion.', micDenied:'Veuillez autoriser l\'accès au microphone.',
+  syncOnMsg:'🔗 Synchronisation activée — vous suivez le formateur',
+  syncOffMsg:'Synchronisation désactivée — naviguez librement',
+  syncAny:'Vous pouvez activer la synchronisation à tout moment depuis la barre du haut.',
+  esNoSync:'Édition espagnole — la numérotation des pages diffère, la synchronisation reste désactivée.',
+  loading:'⏳ Chargement', preparing:'⏳ Préparation',
+  plWait:'Préparation…', plOpen:'Ouverture du fichier…', plCancel:'Annuler',
+  plCancelled:'Chargement annulé.',
+  savedTo:'— enregistré dans votre dossier Téléchargements',
+  openFail:'Impossible d\'ouvrir ici — ouvert dans un nouvel onglet.',
+  saveFail:'Ouvert dans un nouvel onglet — utilisez l\'icône ⬇ (en haut à droite) pour l\'enregistrer.',
+  notConn:'Pas de connexion au serveur du cours.',
+  pdfLib:'La bibliothèque PDF n\'a pas pu être chargée — rechargez la page.'
  }
 };
 function t(k){ const d=T[UILANG]||T.en; return (d[k]!==undefined)?d[k]:(T.en[k]!==undefined?T.en[k]:k); }
@@ -1813,12 +1868,32 @@ document.querySelectorAll('.qa-lang').forEach(b=>{
   b.onclick=()=>{
     qaLang=b.dataset.lang;
     document.querySelectorAll('.qa-lang').forEach(x=>x.classList.toggle('active',x===b));
-    qaText.placeholder = qaLang==='es'
-      ? 'Escribe tu pregunta, o toca el micrófono para hablar…'
-      : 'Type your question, or tap the mic to speak…';
-    if(_qaRec) _qaRec.lang = qaLang==='es'?'es-ES':'en-US';
+    qaText.placeholder = t('qaPh');
+    if(_qaRec) _qaRec.lang = _recLangOf(qaLang);
   };
 });
+
+/* ── 실시간 질의응답 ────────────────────────────────────────────
+   말하는 중의 글자를 바로 강사 화면으로 올린다. 보내기를 누르지 않아도
+   강사 화면 오른쪽 칸에 차오른다. 번역은 강사 화면에서 한다. */
+function _recLangOf(l){ return l==='es' ? 'es-ES' : l==='fr' ? 'fr-FR' : 'en-US'; }
+
+let _lqLastPush=0, _lqTimer=null, _lqSeq=0;
+function _lqPush(text, isFinal){
+  if(!db) return;
+  const send=function(){
+    _lqLastPush=Date.now(); _lqTimer=null;
+    db.ref('liveqa/'+SESSION+'/current').set({
+      text:String(text||'').slice(0,500),
+      lang:qaLang, cid:CID, seq:(++_lqSeq),
+      isFinal:!!isFinal, ts:Date.now()
+    }).catch(function(){});
+  };
+  if(_lqTimer){ clearTimeout(_lqTimer); _lqTimer=null; }
+  // 확정은 바로, 말하는 중은 0.3초에 한 번만 (연결 아끼기)
+  if(isFinal || Date.now()-_lqLastPush>300) send();
+  else _lqTimer=setTimeout(send, 300);
+}
 
 // ── 음성 질문 (브라우저 인식 → 텍스트박스 채움) ─────────────────
 let _qaRec=null, _qaRecOn=false;
@@ -1829,19 +1904,27 @@ let _qaRec=null, _qaRecOn=false;
   mic.onclick=()=>{
     if(_qaRecOn){ try{_qaRec.stop();}catch(e){} return; }
     _qaRec=new SR();
-    _qaRec.lang = qaLang==='es'?'es-ES':'en-US';
+    _qaRec.lang = _recLangOf(qaLang);
     _qaRec.interimResults=true; _qaRec.continuous=false;
     let base=qaText.value?qaText.value+' ':'';
-    _qaRec.onstart=()=>{ _qaRecOn=true; mic.classList.add('rec'); mic.textContent='⏹ Stop'; };
+    _qaRec.onstart=()=>{
+      _qaRecOn=true; mic.classList.add('rec'); mic.textContent='⏹ Stop';
+      _lqPush('', false);   // 말 시작 — 강사 화면 칸을 비우고 대기 표시
+    };
     _qaRec.onresult=e=>{
       let s='';
       for(let i=0;i<e.results.length;i++) s+=e.results[i][0].transcript;
       qaText.value=(base+s).slice(0,500);
       $('qaCnt').textContent=qaText.value.length+' / 500';
       $('btnSend').disabled=qaText.value.trim().length===0;
+      _lqPush(qaText.value, false);          // 말하는 중 → 강사 화면
     };
     _qaRec.onerror=ev=>{ if(ev.error==='not-allowed') toast(t('micDenied'),3500); };
-    _qaRec.onend=()=>{ _qaRecOn=false; mic.classList.remove('rec'); mic.textContent='🎤 Speak'; };
+    _qaRec.onend=()=>{
+      _qaRecOn=false; mic.classList.remove('rec');
+      mic.textContent='🎤 '+t('speak');
+      if(qaText.value.trim()) _lqPush(qaText.value, true);   // 말이 끝남 → 확정
+    };
     try{ _qaRec.start(); }catch(e){}
   };
 })();
