@@ -1067,7 +1067,16 @@ const FC={
   messagingSenderId:"908630631161",
   appId:"1:908630631161:web:13f63da7f7582faccc7828"
 };
-const SESSION='live';
+/* 강의방 — 주소에 ?room=kim 이 붙어 있으면 그 방, 없으면 기존 live */
+function _roomClean(v){
+  return String(v||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,24);
+}
+const SESSION = (function(){
+  try{
+    const r = _roomClean(new URLSearchParams(location.search).get('room'));
+    return r || 'live';
+  }catch(e){ return 'live'; }
+})();
 const $=id=>document.getElementById(id);
 
 // unique client id
