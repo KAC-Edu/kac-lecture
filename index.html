@@ -589,6 +589,7 @@ body{display:flex;flex-direction:column;}
 }
 @media(prefers-reduced-motion:reduce){ .qa-sw.on, .qa-sw-bars i{animation:none;} }
 .qa-live-note{font-size:12px;color:var(--dim);margin-top:10px;line-height:1.5;}
+.qa-live-note.warn{color:#ffd166;font-weight:700;}
 .qa-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;}
 .qa-cnt{font-size:11px;color:var(--dim);}
 .qa-send{
@@ -1282,6 +1283,7 @@ const T={
   swNote:'Tap once and speak. Tap again when you are done.',
   swNoteOn:'Your microphone is ON — the instructor sees your words now.',
   swAuto:'Microphone turned off after a minute of silence.',
+  swDeaf:'I can\'t hear any {L}. Speak in {L}, or change the language at the top.',
   swNoSR:'This browser cannot listen. Please type your question instead.',
   lqFail:'Live relay unavailable — your words are not reaching the instructor. Please type and send instead.',
   pdfLib:'PDF library not loaded — refresh the page.'
@@ -1338,6 +1340,7 @@ const T={
   swNote:'Pulsa una vez y habla. Vuelve a pulsar al terminar.',
   swNoteOn:'Tu micrófono está ENCENDIDO — el instructor ve tus palabras.',
   swAuto:'Micrófono apagado tras un minuto en silencio.',
+  swDeaf:'No oigo nada en {L}. Habla en {L} o cambia el idioma arriba.',
   swNoSR:'Este navegador no puede escuchar. Escribe tu pregunta.',
   lqFail:'Transmisión en vivo no disponible — el instructor no te está recibiendo. Escribe la pregunta y envíala.',
   pdfLib:'La librería PDF no se cargó — recarga la página.'
@@ -1394,6 +1397,7 @@ const T={
   swNote:'Touchez une fois et parlez. Touchez à nouveau quand vous avez fini.',
   swNoteOn:'Votre micro est ALLUMÉ — le formateur voit vos paroles.',
   swAuto:'Microphone coupé après une minute de silence.',
+  swDeaf:'Je n\'entends rien en {L}. Parlez en {L} ou changez la langue en haut.',
   swNoSR:'Ce navigateur ne peut pas écouter. Écrivez votre question.',
   lqFail:'Transmission en direct indisponible — le formateur ne vous reçoit pas. Écrivez votre question et envoyez-la.',
   pdfLib:'La bibliothèque PDF n\'a pas pu être chargée — rechargez la page.'
@@ -2032,6 +2036,7 @@ document.querySelectorAll('.qa-lang').forEach(b=>{
    말하는 중의 글자를 바로 강사 화면으로 올린다. 보내기를 누르지 않아도
    강사 화면 오른쪽 칸에 차오른다. 번역은 강사 화면에서 한다. */
 function _recLangOf(l){ return l==='es' ? 'es-ES' : l==='fr' ? 'fr-FR' : 'en-US'; }
+function _recLangName(l){ return l==='es' ? 'Español' : l==='fr' ? 'Français' : 'English'; }
 
 let _lqLastPush=0, _lqTimer=null, _lqSeq=0, _lqFail=0;
 function _lqPush(text, isFinal){
@@ -2067,6 +2072,30 @@ let _lqOnAt=0, _lqHeardAt=0, _lqTick2=null, _lqBase='', _lqWant=false;
 let _lqFromSpeech=false;      // 입력칸 글이 '말'로 채워진 것인가 (직접 친 글은 지우지 않는다)
 let _lqResetNext=false;       // 강사가 「다음 질문」을 눌렀다 → 다음 말부터 새로 시작
 let _lqHostRef=null;
+let _lqRecAt=0;               // 인식기를 마지막으로 연 시각 (죽었는지 감시용)
+let _lqGotAny=false;          // 이번에 켠 뒤 한 번이라도 알아들었는가
+let _lqWake=null;             // 화면 꺼짐 방지
+
+/* 폰을 책상에 두고 말하면 화면이 꺼지면서 인식도 같이 멈춘다. 켜 둔 동안은 화면을 깨워 둔다. */
+function _lqWakeOn(){
+  try{
+    if(navigator.wakeLock && !_lqWake){
+      navigator.wakeLock.request('screen').then(function(w){
+        _lqWake=w; w.addEventListener('release', function(){ _lqWake=null; });
+      }).catch(function(){});
+    }
+  }catch(e){}
+}
+function _lqWakeOff(){ try{ if(_lqWake){ _lqWake.release(); } }catch(e){} _lqWake=null; }
+// 화면이 꺼졌다 다시 켜지면 — 인식기와 화면 깨우기를 새로 건다
+document.addEventListener('visibilitychange', function(){
+  if(document.visibilityState!=='visible' || !_qaRecOn) return;
+  _lqWakeOn();
+  _lqHeardAt=Date.now();                 // 꺼져 있던 시간은 '무음'으로 치지 않는다
+  if(_qaRec){ try{ _qaRec.abort(); }catch(e){} _qaRec=null; }
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR) _lqOpenRec(SR);
+});
 
 function _lqFresh(){
   if(_lqTimer){ clearTimeout(_lqTimer); _lqTimer=null; }   // 보내려고 기다리던 옛 글도 버린다
@@ -2114,7 +2143,10 @@ function _lqSwPaint(){
   }else{
     $('qaSwS').textContent='MIC OFF';
   }
-  $('qaSwNote').textContent = t(_qaRecOn ? 'swNoteOn' : 'swNote');
+  const deaf = _qaRecOn && !_lqGotAny && (Date.now()-_lqOnAt > 12000);
+  const note=$('qaSwNote');
+  note.textContent = deaf ? t('swDeaf').split('{L}').join(_recLangName(qaLang)) : t(_qaRecOn ? 'swNoteOn' : 'swNote');
+  note.classList.toggle('warn', deaf);
 }
 
 function lqStart(){
@@ -2126,8 +2158,9 @@ function lqStart(){
   // (직접 타이핑해 둔 글은 남겨서 뒤에 이어 붙인다)
   if(_lqFromSpeech || !qaText.value.trim()) _lqFresh();
   else _lqBase = qaText.value+' ';
-  _lqResetNext=false;
+  _lqResetNext=false; _lqGotAny=false;
   _qaRecOn=true; _lqSwPaint();
+  _lqWakeOn();
   // 강사가 「다음 질문」을 누르면 켜 둔 채로도 앞의 말을 지운다
   if(db){
     try{
@@ -2142,7 +2175,12 @@ function lqStart(){
   clearInterval(_lqTick2);
   _lqTick2=setInterval(function(){
     if(!_qaRecOn) return;
-    if(Date.now()-_lqHeardAt > LQ_IDLE_MS){ lqStop(true); return; }   // 무음 자동 꺼짐
+    const now=Date.now();
+    if(now-_lqHeardAt > LQ_IDLE_MS){ lqStop(true); return; }   // 무음 자동 꺼짐
+    // 인식기가 죽어 있으면 다시 연다. (화면엔 LIVE 인데 아무것도 안 듣는 상태를 막는다)
+    if(_lqWant && !_qaRec && now-_lqRecAt > 1200) _lqOpenRec(SR);
+    // 강사 화면에 '아직 켜져 있다'고 5초마다 알린다. 끊기면 강사 화면이 스스로 대기로 돌아간다.
+    if(now-_lqLastPush > 5000) _lqPush(qaText.value, false);
     _lqSwPaint();
   }, 500);
   _lqOpenRec(SR);
@@ -2150,7 +2188,7 @@ function lqStart(){
 
 function _lqOpenRec(SR){
   const rec=new SR();
-  _qaRec=rec;
+  _qaRec=rec; _lqRecAt=Date.now();
   rec.lang=_recLangOf(qaLang);
   rec.interimResults=true;
   try{ rec.continuous=true; }catch(e){}
@@ -2169,7 +2207,7 @@ function _lqOpenRec(SR){
     }
     const s=parts.join(' ');
     if(!s) return;
-    _lqHeardAt=now; _lqFromSpeech=true;
+    _lqHeardAt=now; _lqFromSpeech=true; _lqGotAny=true;
     qaText.value=(_lqBase+s).slice(0,500);
     $('qaCnt').textContent=qaText.value.length+' / 500';
     $('btnSend').disabled=qaText.value.trim().length===0;
@@ -2180,14 +2218,15 @@ function _lqOpenRec(SR){
     if(ev.error==='no-speech' || ev.error==='aborted') return;   // 자동 재시작에 맡긴다
   };
   rec.onend=function(){
-    _qaRec=null;
+    if(_qaRec===rec) _qaRec=null;
     // 브라우저가 중간에 끊어도 켜둔 동안은 다시 연다 (continuous 미지원 폰 포함)
     if(_lqWant && _qaRecOn){
       _lqBase = qaText.value ? qaText.value+' ' : '';
-      setTimeout(function(){ if(_lqWant && _qaRecOn) _lqOpenRec(SR); }, 250);
+      setTimeout(function(){ if(_lqWant && _qaRecOn && !_qaRec) _lqOpenRec(SR); }, 250);
     }
   };
-  try{ rec.start(); }catch(e){}
+  // 시작에 실패하면 그대로 두지 않는다 — 비워 두면 감시 타이머가 곧 다시 연다
+  try{ rec.start(); }catch(e){ if(_qaRec===rec) _qaRec=null; }
 }
 
 function lqStop(auto){
@@ -2196,7 +2235,9 @@ function lqStop(auto){
   clearInterval(_lqTick2); _lqTick2=null;
   if(_lqHostRef){ try{ _lqHostRef.off(); }catch(e){} _lqHostRef=null; }
   _qaRecOn=false; _lqSwPaint();
-  if(qaText.value.trim()) _lqPush(qaText.value, true);   // 확정해서 올린다
+  _lqWakeOff();
+  // 글이 없어도 올린다. 안 올리면 강사 화면이 계속 '듣는 중'으로 남는다.
+  _lqPush(qaText.value, true);
   if(auto) toast(t('swAuto'),4000);
 }
 
