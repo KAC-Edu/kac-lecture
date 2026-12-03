@@ -1106,7 +1106,7 @@ body{display:flex;flex-direction:column;}
       <div class="qa-in">
         <h3>📝 <span id="tQaHead">Send a question (anonymous)</span></h3>
         <textarea id="qaText" class="qa-ta"
-          placeholder="Type your question, or tap the mic to speak…"
+          placeholder="Type your question…"
           maxlength="500"></textarea>
         <div class="qa-row">
           <span class="qa-cnt" id="qaCnt">0 / 500</span>
@@ -1122,7 +1122,7 @@ body{display:flex;flex-direction:column;}
         <div id="myQs"><div class="qa-empty">No questions yet.</div></div>
       </div>
     </div>
-    <div class="qa-livebar" id="qaLive">
+    <div class="qa-livebar" id="qaLive" style="display:none;">
       <button class="qa-sw" id="btnLiveSw" aria-pressed="false">
         <span class="qa-sw-ic" id="qaSwIc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15zm6-3.5a1 1 0 0 0-2 0 4 4 0 0 1-8 0 1 1 0 0 0-2 0 6 6 0 0 0 5 5.91V20H8.5a1 1 0 0 0 0 2h7a1 1 0 0 0 0-2H13v-2.59a6 6 0 0 0 5-5.91z"/></svg></span>
         <span class="qa-sw-tx">
@@ -1268,7 +1268,7 @@ const T={
   qzSent:'✅ Submitted',
   qaBar:'💬 Q&A — Ask a Question', qaHead:'Send a question (anonymous)',
   qaMine:'My Questions', qaNone:'No questions yet.',
-  qaPh:'Type your question, or tap the mic to speak…',
+  qaPh:'Type your question…',
   speak:'Speak', send:'Send', sending:'Sending…',
   sent:'✓ Question sent to lecturer', sendFail:'Send failed. Try again.',
   qaDone:'✓ Resolved', qaWait:'⏳ Waiting',
@@ -1333,7 +1333,7 @@ const T={
   qzSent:'✅ Enviado',
   qaBar:'💬 Preguntas — Haz una pregunta', qaHead:'Envía una pregunta (anónima)',
   qaMine:'Mis preguntas', qaNone:'Aún no hay preguntas.',
-  qaPh:'Escribe tu pregunta, o pulsa el micrófono para hablar…',
+  qaPh:'Escribe tu pregunta…',
   speak:'Hablar', send:'Enviar', sending:'Enviando…',
   sent:'✓ Pregunta enviada al instructor', sendFail:'Error al enviar. Inténtalo de nuevo.',
   qaDone:'✓ Respondida', qaWait:'⏳ En espera',
@@ -1399,7 +1399,7 @@ const T={
   qzSent:'✅ Envoyé',
   qaBar:'💬 Questions — Poser une question', qaHead:'Envoyer une question (anonyme)',
   qaMine:'Mes questions', qaNone:'Aucune question pour le moment.',
-  qaPh:'Écrivez votre question, ou touchez le micro pour parler…',
+  qaPh:'Écrivez votre question…',
   speak:'Parler', send:'Envoyer', sending:'Envoi…',
   sent:'✓ Question envoyée au formateur', sendFail:'Échec de l\'envoi. Réessayez.',
   qaDone:'✓ Traitée', qaWait:'⏳ En attente',
@@ -2123,7 +2123,10 @@ let _lqWake=null;             // 화면 꺼짐 방지
 /* 폰의 음성인식이 왜 글자를 못 만드는지 눈에 보이게 한다.
    (2026-12-02: 켜고 끄는 신호는 가는데 글자가 한 자도 안 만들어지는 폰이 있었다.
     오류를 조용히 삼키고 다시 열기만 반복해서 원인을 알 길이 없었다) */
-const LQ_BUILD='q12';
+const LQ_BUILD='q13';
+/* [2026-12-03] 실시간 질의응답(말로 질문 → 강사 화면 좌우 2단)은 보류. 강사 화면 #56 에는 그 화면이 없다.
+   교육생 Q&A 에서 마이크 버튼을 숨기고 타이핑 질문만 남긴다. 다시 쓸 때는 true 로 바꾸면 된다(코드는 그대로 있다). */
+const LQ_ENABLED=false;
 /* [2026-12-02] 아이폰·아이패드(iOS 27)는 브라우저 종류와 상관없이(사파리·크롬 모두 같은 엔진)
    "한 페이지에서 두 번째로 연 음성인식은 준비까지만 되고 소리가 안 들어온다"는 애플 쪽 버그가 있다
    (WebKit bug 321436, 미해결). 서버 기록 'q9 on#2 A st2 au2 so0 sp0 rs0 … iPhone OS 27.2.1 CriOS/158' 이 정확히 그 모양.
@@ -2507,6 +2510,8 @@ function lqStop(auto){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   const sw=$('btnLiveSw');
   if(!sw) return;
+  if(!LQ_ENABLED) return;                       // 보류 중 — 마이크 버튼은 숨긴 채로 둔다
+  { const box=$('qaLive'); if(box) box.style.display=''; }
   if(!SR && !LQ_KBFIRST){       // (지금은 해당 없음 — 음성인식이 없으면 키보드 마이크로 간다)
     const box=$('qaLive'); if(box) box.style.display='none';
     return;
