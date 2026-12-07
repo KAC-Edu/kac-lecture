@@ -397,6 +397,24 @@ body{display:flex;flex-direction:column;}
   background:var(--wine-dk);color:#fff;border-left:1px solid rgba(255,255,255,.22);}
 .mat-grp.es .mat-save{background:#a8894f;color:#1a1a1a;border-left-color:rgba(0,0,0,.22);}
 .mat-grp>*:hover{filter:brightness(1.12);}
+/* [q14] 교재 오디오 🎧 — 파일이 있을 때만 */
+.mat-aud{display:flex;align-items:center;gap:6px;flex-shrink:0;background:rgba(201,169,110,.12);color:var(--gold);
+  border:1px solid rgba(201,169,110,.55);border-radius:8px;padding:8px 13px;font-size:13px;font-weight:800;
+  white-space:nowrap;cursor:pointer;font-family:inherit;}
+.mat-aud:hover{background:rgba(201,169,110,.22);}
+/* [q15] 강의 시간이 아닐 때 덮는 화면 */
+#gateCover{position:fixed;inset:0;z-index:9500;display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;padding:28px 24px;text-align:center;background:radial-gradient(ellipse at top,#1b2230,#0b0d12 70%);color:var(--text);}
+#gateCover.on{display:flex;}
+#gateCover .g-ic{width:78px;height:78px;border-radius:22px;background:linear-gradient(135deg,var(--gold),var(--wine));
+  display:flex;align-items:center;justify-content:center;font-size:38px;box-shadow:0 12px 30px rgba(0,0,0,.45);}
+#gateCover .g-t{font-size:21px;font-weight:800;color:var(--gold);line-height:1.35;max-width:420px;}
+#gateCover .g-s{font-size:14.5px;line-height:1.7;color:var(--text);opacity:.85;max-width:420px;}
+#gateCover .g-p{font-family:'SF Mono',Menlo,monospace;font-size:14px;font-weight:700;color:var(--gold);
+  border:1px solid rgba(201,169,110,.4);border-radius:10px;padding:6px 14px;}
+#gateCover .g-w{font-size:12px;color:var(--dim);margin-top:6px;max-width:380px;line-height:1.6;}
+#gateCover .uilang{margin-top:10px;}
+.mat-aud .n{font-size:10.5px;font-weight:800;background:var(--gold);color:#1a1a1a;border-radius:8px;padding:0 6px;}
 /* 사용법 안내 */
 .mat-help{background:rgba(201,169,110,.07);border:1px solid rgba(201,169,110,.22);
   border-radius:10px;padding:11px 14px;margin-bottom:12px;font-size:12px;line-height:1.7;
@@ -409,6 +427,7 @@ body{display:flex;flex-direction:column;}
   .mat-dls{width:100%;flex:1 1 100%;justify-content:stretch;margin-top:10px;flex-wrap:nowrap;}
   .mat-dls .mat-grp{flex:1;}
   .mat-dls .mat-dl{flex:1;text-align:center;padding:12px 6px;}
+  .mat-dls .mat-aud{padding:12px 12px;}
   .mat-save{padding:12px 14px;}
 }
 /* 자료 목록 — 자체 스크롤 영역 (항목이 많아도 아래까지 내려감) */
@@ -1163,6 +1182,18 @@ body{display:flex;flex-direction:column;}
 <!-- Developer credit (bottom-right) -->
 <div class="dev-credit" id="devCredit">Dev: Dooseok Jang</div>
 
+<div id="gateCover" role="alert" aria-live="polite">
+  <div class="g-ic">🔒</div>
+  <div class="g-t" id="gateT">The course platform is closed now</div>
+  <div class="g-s" id="gateS"></div>
+  <div class="g-p" id="gateP" style="display:none;"></div>
+  <div class="g-w" id="gateW"></div>
+  <div class="uilang">
+    <button class="uilang-b" data-ui="en" title="English"><span class="fl">🇬🇧</span>EN</button>
+    <button class="uilang-b" data-ui="es" title="Español"><span class="fl">🇪🇸</span>ES</button>
+    <button class="uilang-b" data-ui="fr" title="Français"><span class="fl">🇫🇷</span>FR</button>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 <input type="file" id="fileInput" accept="application/pdf" style="display:none;">
 
@@ -1258,7 +1289,11 @@ const T={
   matBar:'📚 Materials — Download',
   matHelp:'<b>📖 Open</b> — open the file right here, under the live subtitles. <b>⬇</b> — save it to your device (it goes to your <b>Downloads</b> folder).',
   matNone:'No materials posted yet.',
-  matOpen:'📖 Open', matOpenEs:'📖 Español',
+  matOpen:'📖 Open', matOpenEs:'📖 Español', matListen:'🎧 Listen', matListenTip:'Listen to this part (keeps playing with the screen off)',
+  auResume:'Resume from', auFromStart:'Start over', auSpeed:'Speed', auTrack:'Track', auErr:'Cannot play this audio.',
+  gateT:'The course platform is closed now', gateLive:'It opens while the instructor is giving the lecture.',
+  gatePeriod:'It is open only during the course period.', gateWait:'This page opens by itself when the lecture starts — no need to reload.',
+  logNote:'Your country, city and the files you open are recorded for the instructor.',
   matOpenTip:'Open here, below the live subtitles', matSaveTip:'Save to your device (Downloads folder)',
   qzBar:'📝 Pre-course Survey', qzSubmit:'Submit',
   qzDoneT:'Answers submitted',
@@ -1323,7 +1358,11 @@ const T={
   matBar:'📚 Materiales — Descargar',
   matHelp:'<b>📖 Abrir</b> — abre el archivo aquí mismo, debajo de los subtítulos. <b>⬇</b> — guárdalo en tu dispositivo (carpeta <b>Descargas</b>).',
   matNone:'El instructor aún no ha publicado materiales.',
-  matOpen:'📖 Abrir', matOpenEs:'📖 Español',
+  matOpen:'📖 Abrir', matOpenEs:'📖 Español', matListen:'🎧 Escuchar', matListenTip:'Escucha esta parte (sigue sonando con la pantalla apagada)',
+  auResume:'Continuar desde', auFromStart:'Desde el inicio', auSpeed:'Velocidad', auTrack:'Pista', auErr:'No se puede reproducir este audio.',
+  gateT:'La plataforma del curso está cerrada', gateLive:'Se abre mientras el instructor imparte la clase.',
+  gatePeriod:'Solo está abierta durante el periodo del curso.', gateWait:'Esta página se abrirá sola cuando empiece la clase; no hace falta recargar.',
+  logNote:'Se registran tu país, tu ciudad y los archivos que abres para el instructor.',
   matOpenTip:'Abrir aquí, debajo de los subtítulos', matSaveTip:'Guardar en tu dispositivo (carpeta Descargas)',
   qzBar:'📝 Encuesta previa al curso', qzSubmit:'Enviar',
   qzDoneT:'Respuestas enviadas',
@@ -1389,7 +1428,11 @@ const T={
   matBar:'📚 Documents — Téléchargement',
   matHelp:'<b>📖 Ouvrir</b> — ouvre le fichier ici même, sous les sous-titres. <b>⬇</b> — l\'enregistre sur votre appareil (dossier <b>Téléchargements</b>).',
   matNone:'Aucun document publié pour le moment.',
-  matOpen:'📖 Ouvrir', matOpenEs:'📖 Español',
+  matOpen:'📖 Ouvrir', matOpenEs:'📖 Español', matListen:'🎧 Écouter', matListenTip:'Écoutez cette partie (continue écran éteint)',
+  auResume:'Reprendre à', auFromStart:'Depuis le début', auSpeed:'Vitesse', auTrack:'Piste', auErr:'Impossible de lire ce fichier audio.',
+  gateT:'La plateforme du cours est fermée', gateLive:'Elle s\'ouvre pendant le cours du formateur.',
+  gatePeriod:'Elle n\'est ouverte que pendant la période du cours.', gateWait:'Cette page s\'ouvrira d\'elle-même au début du cours — inutile de recharger.',
+  logNote:'Votre pays, votre ville et les fichiers que vous ouvrez sont enregistrés pour le formateur.',
   matOpenTip:'Ouvrir ici, sous les sous-titres', matSaveTip:'Enregistrer sur votre appareil (dossier Téléchargements)',
   qzBar:'📝 Questionnaire préalable', qzSubmit:'Envoyer',
   qzDoneT:'Réponses envoyées',
@@ -1453,6 +1496,7 @@ function _htm(id,v){ const e=$(id); if(e) e.innerHTML=v; }
 
 function applyUILang(){
   try{ localStorage.setItem('kac_uilang',UILANG); }catch(_){}
+  setTimeout(function(){ try{ _gatePaint(); }catch(e){} }, 0);
   document.querySelectorAll('.uilang-b').forEach(b=>{
     b.classList.toggle('active', b.dataset.ui===UILANG);
   });
@@ -1767,6 +1811,7 @@ async function sendQ(){
 // ── 자료 목록 (Materials) ──────────────────────────────────────
 function renderMaterials(){
   const c=$('matList');
+  try{ _audLoad(); }catch(e){}
   if(!MATERIALS.length){
     c.innerHTML='<div class="mat-empty">'+t('matNone')+'</div>';
     return;
@@ -1774,7 +1819,7 @@ function renderMaterials(){
   c.innerHTML='';
   const help=document.createElement('div');
   help.className='mat-help';
-  help.innerHTML=t('matHelp');
+  help.innerHTML=t('matHelp')+'<div style="margin-top:6px;font-size:11px;opacity:.75;">🛈 '+t('logNote')+'</div>';
   c.appendChild(help);
   MATERIALS.forEach(m=>{
     const row=document.createElement('div');
@@ -1794,11 +1839,11 @@ function renderMaterials(){
       op.className='mat-dl'+(isEs?' es':'');
       op.textContent=label;
       op.title=t('matOpenTip');
-      op.onclick=()=>openRemotePdf(url, m.title||'', isEs);
+      op.onclick=()=>openRemotePdf(_vu(url), m.title||'', isEs);
       const sv=document.createElement('button');
       sv.className='mat-save'; sv.textContent='⬇';
       sv.title=t('matSaveTip');
-      sv.onclick=()=>saveRemote(url);
+      sv.onclick=()=>saveRemote(_vu(url));
       g.appendChild(op); g.appendChild(sv);
       return g;
     };
@@ -1810,11 +1855,88 @@ function renderMaterials(){
       dls.appendChild(mkGroup(m.urlEs, t('matOpenEs'), true));
     }
 
+    // [q14] 교재 오디오 — 올라와 있을 때만 🎧
+    const aud=_audFor(m);
+    if(aud.length){
+      const ab=document.createElement('button');
+      ab.className='mat-aud'; ab.title=t('matListenTip');
+      ab.innerHTML=t('matListen')+(aud.length>1?' <span class="n">'+aud.length+'</span>':'');
+      ab.onclick=()=>{ if(window.KacAudio) KacAudio.open(aud.map(a=>({url:_vu(a.url), title:m.title||'', sub:'KAC CATC'})), 0,
+        {L:{resume:t('auResume'), fromStart:t('auFromStart'), speed:t('auSpeed'), track:t('auTrack'), err:t('auErr'), close:'✕'}, avoid:'.qa-back-bottom button'}); };
+      dls.appendChild(ab);
+    }
+
     row.appendChild(dls);
     c.appendChild(row);
   });
 }
 function closeMat(){ $('viewMat').classList.remove('on'); syncTopButtons(); }
+
+/* [q14] 교재 오디오 목록 — 교재 PDF 를 내주는 서버(/mat/synclist)에서 Part(slug)별로 받아 둔다.
+   서버 주소는 교재 주소에서 알아낸다(따로 적어 두지 않음). 오디오가 없으면 🎧 도 안 보인다. */
+let _AUD={}, _audAt=0, _audBusy=false;
+function _slugOf(m){
+  if(m && m.sync) return String(m.sync);
+  const u=String((m&&m.url)||'').split('?')[0];
+  const x=/\/mat\/f\/lecture-materials\/sync\/stu\/([a-z0-9\-]+)\.pdf$/.exec(u);
+  return x ? x[1] : '';
+}
+function _audFor(m){ const s=_slugOf(m); return (s && _AUD[s]) || []; }
+
+/* ══ [q15] 강의 시간에만 열기 · 접속 기록 ═══════════════════════════
+   교재 서버(Worker)가 '지금 열려 있는가'를 알려 준다(강사 화면이 켜져 있는지 / 강의 기간인지 — 강사가 정한 방식).
+   닫혀 있으면 화면 전체를 덮고 30초마다 다시 본다. 서버에 닿지 않으면 막지 않는다(서버가 교재 파일은 따로 막는다).
+   처음 열 때 한 번 접속 기록(/hello)을 남긴다 — 서버가 국가·도시만 적고 인터넷 주소는 적지 않는다. */
+const CR_DEF='https://countryreport.jds0616.workers.dev';
+function _crBase(){
+  for(const m of MATERIALS){ const u=String(m.url||''); const i=u.indexOf('/mat/f/'); if(i>0) return u.slice(0,i); }
+  return CR_DEF;
+}
+/* 교재 서버 주소에는 기기 번호를 붙여 '누가 무엇을 받았는지' 셀 수 있게 한다 */
+function _vu(u){
+  u=String(u||''); if(u.indexOf('/mat/f/')<0) return u;
+  return u+(u.indexOf('?')<0?'?':'&')+'v='+encodeURIComponent(CID);
+}
+let _gate={open:true}, _gateHello=false, _gateTm=null;
+function _gatePaint(){
+  const c=$('gateCover'); if(!c) return;
+  const closed=_gate && _gate.open===false;
+  c.classList.toggle('on', closed);
+  if(!closed) return;
+  $('gateT').textContent=t('gateT');
+  $('gateS').textContent=t(_gate.reason==='period'?'gatePeriod':'gateLive');
+  const p=$('gateP');
+  if(_gate.from && _gate.to && (_gate.mode==='period'||_gate.mode==='both')){ p.textContent=_gate.from.replace(/-/g,'.')+'  –  '+_gate.to.replace(/-/g,'.'); p.style.display=''; }
+  else p.style.display='none';
+  $('gateW').textContent=t('gateWait');
+}
+function _gateCheck(){
+  const u=_crBase()+(_gateHello?'/gate':'/hello?cid='+encodeURIComponent(CID)+'&room='+encodeURIComponent(SESSION));
+  fetch(u,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
+    if(!d || typeof d.open!=='boolean') return;      // 예전 서버 — 막지 않는다
+    _gateHello=true;
+    const was=_gate.open; _gate=d; _gatePaint();
+    if(was===false && d.open){ try{ if($('viewMat').classList.contains('on')) renderMaterials(); }catch(e){} }
+  }).catch(()=>{});
+}
+setTimeout(_gateCheck, 300);
+_gateTm=setInterval(_gateCheck, 30000);
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') _gateCheck(); });
+function _audLoad(){
+  if(_audBusy || Date.now()-_audAt < 120000) return;
+  let base='';
+  for(const m of MATERIALS){ const u=String(m.url||''); const i=u.indexOf('/mat/f/lecture-materials/sync/'); if(i>0){ base=u.slice(0,i); break; } }
+  if(!base) return;
+  _audBusy=true; _audAt=Date.now();
+  fetch(base+'/mat/synclist',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
+    if(!d || !d.items) return;
+    const map={};
+    d.items.forEach(it=>{ if(it.audio && it.audio.length) map[it.slug]=it.audio.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))); });
+    const changed=JSON.stringify(map)!==JSON.stringify(_AUD);
+    _AUD=map;
+    if(changed && $('viewMat') && $('viewMat').classList.contains('on')) renderMaterials();
+  }).catch(()=>{}).finally(()=>{ _audBusy=false; });
+}
 
 /* ══ 사전평가 설문 (Pre-course Check) ══════════════════════════════
    강사 플랫폼이 matCfg/<SESSION>/quiz 에 문항을 만들고,
@@ -2123,7 +2245,7 @@ let _lqWake=null;             // 화면 꺼짐 방지
 /* 폰의 음성인식이 왜 글자를 못 만드는지 눈에 보이게 한다.
    (2026-12-02: 켜고 끄는 신호는 가는데 글자가 한 자도 안 만들어지는 폰이 있었다.
     오류를 조용히 삼키고 다시 열기만 반복해서 원인을 알 길이 없었다) */
-const LQ_BUILD='q13';
+const LQ_BUILD='q15';
 /* [2026-12-03] 실시간 질의응답(말로 질문 → 강사 화면 좌우 2단)은 보류. 강사 화면 #56 에는 그 화면이 없다.
    교육생 Q&A 에서 마이크 버튼을 숨기고 타이핑 질문만 남긴다. 다시 쓸 때는 true 로 바꾸면 된다(코드는 그대로 있다). */
 const LQ_ENABLED=false;
@@ -2890,6 +3012,230 @@ document.addEventListener('click',()=>{if(!wl)reqWake();},{once:true});
 applyUILang();
 initLangPick();
 syncTopButtons();
+</script>
+<script>
+/* ══ KAC 교재 오디오 플레이어 (2026-12-08) ═════════════════════════════
+   통역플랫폼 강사 화면·교육생 화면이 같은 코드를 쓴다.
+   KacAudio.open(tracks, idx, opts)
+     tracks = [{url, title, sub}]   (한 Part 에 여러 개면 순서대로)
+     opts.L = 화면 글자 {resume, fromStart, speed, close, track, err}
+   · 재생/일시정지, 10초 앞뒤, 진행바, 배속 1.0/1.25/1.5
+   · 화면을 꺼도 계속 재생(잠금화면 조작 = Media Session), 이어듣기(마지막 위치 기억)
+   · 창을 닫아도 재생 중이면 아래 작은 막대로 남는다 */
+(function(){
+  if(window.KacAudio) return;
+  var L0 = { resume:'Resume from', fromStart:'Start over', speed:'Speed', close:'Close', track:'Track', err:'Cannot play this audio.' };
+  var st = { tracks:[], idx:0, L:L0, a:null, lastSave:0, lastPos:0, built:false, seeking:false };
+  function ls(k, v){ try{ if(v === undefined) return localStorage.getItem(k); if(v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){ return null; } }
+  function fmt(s){ s = Math.max(0, Math.floor(s || 0)); var h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
+    return (h ? h + ':' + String(m).padStart(2,'0') : m) + ':' + String(x).padStart(2,'0'); }
+  function key(u){ return 'kacAudioPos:' + String(u || '').split('?')[0]; }
+  function $k(id){ return document.getElementById(id); }
+  var CSS = ''
+  + '#kaSheet{position:fixed;inset:0;z-index:9000;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);}'
+  + '#kaSheet.on{display:flex;}'
+  + '#kaBox{width:min(520px,100%);background:linear-gradient(180deg,#1d222b,#12151b);border:1px solid rgba(255,255,255,.08);border-bottom:none;'
+  +   'border-radius:22px 22px 0 0;padding:14px 22px calc(22px + env(safe-area-inset-bottom));color:#e8eaed;font-family:inherit;box-shadow:0 -18px 50px rgba(0,0,0,.5);}'
+  + '#kaGrab{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.18);margin:0 auto 14px;}'
+  + '#kaTop{display:flex;align-items:center;gap:14px;margin-bottom:18px;}'
+  + '#kaArt{flex-shrink:0;width:64px;height:64px;border-radius:14px;background:linear-gradient(135deg,#C9A96E,#7a2b3a);display:flex;align-items:center;justify-content:center;font-size:30px;}'
+  + '#kaMeta{min-width:0;flex:1;}'
+  + '#kaTitle{font-size:17px;font-weight:800;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}'
+  + '#kaSub{font-size:12px;color:#9aa3ad;margin-top:3px;}'
+  + '#kaX{flex-shrink:0;align-self:flex-start;background:rgba(255,255,255,.07);border:none;color:#cfd4da;width:34px;height:34px;border-radius:17px;font-size:17px;cursor:pointer;}'
+  + '#kaResume{display:none;align-items:center;gap:10px;font-size:12.5px;color:#C9A96E;background:rgba(201,169,110,.10);border:1px solid rgba(201,169,110,.28);border-radius:10px;padding:8px 12px;margin-bottom:14px;}'
+  + '#kaResume.on{display:flex;}#kaResume button{margin-left:auto;background:none;border:none;color:#e8eaed;text-decoration:underline;font-size:12.5px;cursor:pointer;font-family:inherit;}'
+  + '#kaBar{width:100%;margin:0;accent-color:#C9A96E;height:26px;cursor:pointer;}'
+  + '#kaTimes{display:flex;justify-content:space-between;font-size:12px;color:#9aa3ad;font-family:"SF Mono",Menlo,monospace;margin:2px 0 12px;}'
+  + '#kaCtl{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:16px;}'
+  + '.ka-b{background:none;border:none;color:#e8eaed;cursor:pointer;width:52px;height:52px;border-radius:26px;display:flex;align-items:center;justify-content:center;font-family:inherit;}'
+  + '.ka-b:disabled{opacity:.25;cursor:default;}.ka-b:active{background:rgba(255,255,255,.08);}'
+  + '.ka-b svg{width:26px;height:26px;fill:currentColor;}'
+  + '.ka-skip{position:relative;}.ka-skip span{position:absolute;font-size:9px;font-weight:800;top:50%;left:50%;transform:translate(-50%,-38%);}'
+  + '#kaPlay{width:74px;height:74px;border-radius:37px;background:#C9A96E;color:#141414;box-shadow:0 8px 24px rgba(201,169,110,.35);}'
+  + '#kaPlay svg{width:34px;height:34px;}'
+  + '#kaRates{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:#9aa3ad;}'
+  + '.ka-r{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#cfd4da;border-radius:16px;padding:6px 13px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;}'
+  + '.ka-r.on{background:#C9A96E;border-color:#C9A96E;color:#141414;}'
+  + '#kaErr{display:none;text-align:center;color:#ff8a8a;font-size:12.5px;margin-top:10px;}'
+  + '#kaMini{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:8999;display:none;align-items:center;gap:10px;'
+  +   'width:min(480px,calc(100% - 24px));background:#1d222b;border:1px solid rgba(201,169,110,.35);border-radius:16px;padding:8px 10px 8px 14px;box-shadow:0 10px 30px rgba(0,0,0,.5);color:#e8eaed;font-family:inherit;}'
+  + '#kaMini.on{display:flex;}#kaMiniT{flex:1;min-width:0;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;}'
+  + '#kaMini .ka-b{width:40px;height:40px;}#kaMini .ka-b svg{width:22px;height:22px;}'
+  + '#kaMiniP{position:absolute;left:14px;right:14px;bottom:3px;height:2px;background:rgba(255,255,255,.1);border-radius:1px;overflow:hidden;}'
+  + '#kaMiniP i{display:block;height:100%;width:0;background:#C9A96E;}';
+  var I = {
+    play:'<svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+    pause:'<svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>',
+    back:'<svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>',
+    fwd:'<svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/></svg>',
+    prev:'<svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5.8v12.4a.8.8 0 0 1-1.2.7L9.5 12.7a.8.8 0 0 1 0-1.4l9.3-6.2a.8.8 0 0 1 1.2.7z"/></svg>',
+    next:'<svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5.8v12.4a.8.8 0 0 0 1.2.7l9.3-6.2a.8.8 0 0 0 0-1.4L5.2 5.1A.8.8 0 0 0 4 5.8z"/></svg>',
+    x:'<svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>'
+  };
+  function build(){
+    if(st.built) return; st.built = true;
+    var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s);
+    var d = document.createElement('div'); d.id = 'kaSheet';
+    d.innerHTML = '<div id="kaBox" role="dialog" aria-label="Audio">'
+      + '<div id="kaGrab"></div>'
+      + '<div id="kaTop"><div id="kaArt">🎧</div><div id="kaMeta"><div id="kaTitle"></div><div id="kaSub"></div></div>'
+      + '<button id="kaX" aria-label="Close">✕</button></div>'
+      + '<div id="kaResume"><span id="kaResumeT"></span><button id="kaFromStart"></button></div>'
+      + '<input id="kaBar" type="range" min="0" max="1000" value="0" step="1" aria-label="Position">'
+      + '<div id="kaTimes"><span id="kaCur">0:00</span><span id="kaDur">0:00</span></div>'
+      + '<div id="kaCtl">'
+      +   '<button class="ka-b" id="kaPrev" aria-label="Previous">' + I.prev + '</button>'
+      +   '<button class="ka-b ka-skip" id="kaBack" aria-label="Back 10 seconds">' + I.back + '<span>10</span></button>'
+      +   '<button class="ka-b" id="kaPlay" aria-label="Play">' + I.play + '</button>'
+      +   '<button class="ka-b ka-skip" id="kaFwd" aria-label="Forward 10 seconds">' + I.fwd + '<span>10</span></button>'
+      +   '<button class="ka-b" id="kaNext" aria-label="Next">' + I.next + '</button>'
+      + '</div>'
+      + '<div id="kaRates"><span id="kaSpeedL"></span>'
+      +   '<button class="ka-r" data-r="1">1.0×</button><button class="ka-r" data-r="1.25">1.25×</button><button class="ka-r" data-r="1.5">1.5×</button></div>'
+      + '<div id="kaErr"></div>'
+      + '</div>';
+    document.body.appendChild(d);
+    var m = document.createElement('div'); m.id = 'kaMini';
+    m.innerHTML = '<span id="kaMiniT"></span><button class="ka-b" id="kaMiniPlay">' + I.pause + '</button>'
+      + '<button class="ka-b" id="kaMiniX" aria-label="Stop">' + I.x + '</button><div id="kaMiniP"><i></i></div>';
+    document.body.appendChild(m);
+    var a = st.a = new Audio(); a.preload = 'metadata';
+    try{ a.setAttribute('playsinline', ''); }catch(e){}
+    d.addEventListener('click', function(e){ if(e.target === d) hide(); });
+    $k('kaX').onclick = hide;
+    $k('kaPlay').onclick = toggle; $k('kaMiniPlay').onclick = toggle;
+    $k('kaBack').onclick = function(){ skip(-10); };
+    $k('kaFwd').onclick  = function(){ skip(10); };
+    $k('kaPrev').onclick = function(){ go(st.idx - 1, true); };
+    $k('kaNext').onclick = function(){ go(st.idx + 1, true); };
+    $k('kaMiniT').onclick = function(){ show(); };
+    $k('kaMiniX').onclick = stop;
+    $k('kaFromStart').onclick = function(){ a.currentTime = 0; $k('kaResume').classList.remove('on'); save(true); };
+    var bar = $k('kaBar');
+    bar.addEventListener('input', function(){ st.seeking = true; if(a.duration) $k('kaCur').textContent = fmt(bar.value / 1000 * a.duration); });
+    bar.addEventListener('change', function(){ if(a.duration) a.currentTime = bar.value / 1000 * a.duration; st.seeking = false; save(true); });
+    document.querySelectorAll('#kaRates .ka-r').forEach(function(b){ b.onclick = function(){ setRate(parseFloat(b.dataset.r)); }; });
+    a.addEventListener('timeupdate', tick);
+    a.addEventListener('loadedmetadata', onMeta);
+    a.addEventListener('play', paint); a.addEventListener('pause', function(){ paint(); save(true); });
+    a.addEventListener('ended', function(){ ls(key(cur().url), null); if(st.idx < st.tracks.length - 1) go(st.idx + 1, true); else paint(); });
+    a.addEventListener('error', function(){ var e = $k('kaErr'); e.textContent = st.L.err; e.style.display = 'block'; paint(); });
+    window.addEventListener('pagehide', function(){ save(true); });
+    window.addEventListener('resize', function(){ if($k('kaMini').classList.contains('on')) place(); });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && $k('kaSheet').classList.contains('on')) hide(); });
+    var ms = navigator.mediaSession;
+    if(ms){
+      var h = function(n, f){ try{ ms.setActionHandler(n, f); }catch(e){} };
+      h('play', function(){ a.play(); }); h('pause', function(){ a.pause(); });
+      h('seekbackward', function(d){ skip(-((d && d.seekOffset) || 10)); });
+      h('seekforward', function(d){ skip((d && d.seekOffset) || 10); });
+      h('seekto', function(d){ if(d && d.seekTime != null){ a.currentTime = d.seekTime; save(true); } });
+      h('previoustrack', function(){ go(st.idx - 1, true); });
+      h('nexttrack', function(){ go(st.idx + 1, true); });
+      h('stop', stop);
+    }
+  }
+  function cur(){ return st.tracks[st.idx] || {}; }
+  function rate(){ var r = parseFloat(ls('kacAudioRate')); return [1, 1.25, 1.5].indexOf(r) >= 0 ? r : 1; }
+  function setRate(r){ ls('kacAudioRate', String(r)); st.a.playbackRate = r; st.a.defaultPlaybackRate = r; paint(); posState(); }
+  function save(force){
+    var a = st.a, t = cur(); if(!a || !t.url || !a.duration || st.seeking) return;
+    var now = Date.now(); if(!force && now - st.lastSave < 4000) return; st.lastSave = now;
+    if(a.currentTime > a.duration - 5) ls(key(t.url), null);
+    else ls(key(t.url), JSON.stringify({ t: Math.round(a.currentTime), d: Math.round(a.duration), at: now }));
+  }
+  function posState(){ var ms = navigator.mediaSession, a = st.a;
+    if(ms && ms.setPositionState && a && isFinite(a.duration) && a.duration > 0){
+      try{ ms.setPositionState({ duration: a.duration, playbackRate: a.playbackRate || 1, position: Math.min(a.currentTime, a.duration) }); }catch(e){} } }
+  function tick(){
+    var a = st.a; if(!a.duration) return;
+    if(!st.seeking){ $k('kaBar').value = Math.round(a.currentTime / a.duration * 1000); $k('kaCur').textContent = fmt(a.currentTime); }
+    $k('kaMiniP').firstChild.style.width = (a.currentTime / a.duration * 100) + '%';
+    save(false);
+    if(Math.abs(a.currentTime - st.lastPos) > 5){ st.lastPos = a.currentTime; posState(); }
+  }
+  function onMeta(){
+    var a = st.a, t = cur();
+    $k('kaDur').textContent = fmt(a.duration);
+    var sv = null; try{ sv = JSON.parse(ls(key(t.url)) || 'null'); }catch(e){}
+    if(sv && sv.t > 5 && sv.t < a.duration - 5 && !st.noResume){
+      a.currentTime = sv.t;
+      $k('kaResumeT').textContent = st.L.resume + ' ' + fmt(sv.t);
+      $k('kaFromStart').textContent = st.L.fromStart;
+      $k('kaResume').classList.add('on');
+    }
+    st.noResume = false;
+    a.playbackRate = rate(); a.defaultPlaybackRate = rate();
+    tick(); posState();
+  }
+  function meta(){
+    var t = cur(), n = st.tracks.length;
+    $k('kaTitle').textContent = t.title || '';
+    $k('kaSub').textContent = (t.sub || '') + (n > 1 ? ((t.sub ? ' · ' : '') + st.L.track + ' ' + (st.idx + 1) + ' / ' + n) : '');
+    $k('kaMiniT').textContent = '🎧 ' + (t.title || '') + (n > 1 ? ' (' + (st.idx + 1) + '/' + n + ')' : '');
+    $k('kaPrev').disabled = st.idx <= 0; $k('kaNext').disabled = st.idx >= n - 1;
+    $k('kaPrev').style.visibility = $k('kaNext').style.visibility = n > 1 ? 'visible' : 'hidden';
+    if(navigator.mediaSession && window.MediaMetadata){
+      try{ navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || 'Audio', artist: t.sub || 'KAC CATC', album: 'KAC Lecture' }); }catch(e){}
+    }
+  }
+  function paint(){
+    var a = st.a, playing = a && !a.paused && !a.ended;
+    $k('kaPlay').innerHTML = playing ? I.pause : I.play; $k('kaPlay').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    $k('kaMiniPlay').innerHTML = playing ? I.pause : I.play;
+    document.querySelectorAll('#kaRates .ka-r').forEach(function(b){ b.classList.toggle('on', parseFloat(b.dataset.r) === (a ? (a.playbackRate || 1) : 1)); });
+    $k('kaSpeedL').textContent = st.L.speed;
+    if(navigator.mediaSession) try{ navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'; }catch(e){}
+    var open = $k('kaSheet').classList.contains('on');
+    var mini = $k('kaMini'), on = !open && !!cur().url && !!a && (playing || a.currentTime > 0) && !a.ended;
+    mini.classList.toggle('on', on);
+    if(on) place();
+  }
+  /* 화면 아래에 다른 막대(예: 'Back to Lecture')가 떠 있으면 그 위로 비켜 선다 */
+  function place(){
+    var mini = $k('kaMini'), gap = 14;
+    try{
+      document.querySelectorAll(st.avoid || '').forEach(function(el){
+        if(!el || el.offsetParent === null) return;
+        var r = el.getBoundingClientRect(); if(r.height > 0 && r.top < window.innerHeight) gap = Math.max(gap, window.innerHeight - r.top + 10);
+      });
+    }catch(e){}
+    mini.style.bottom = 'calc(' + Math.round(gap) + 'px + env(safe-area-inset-bottom))';
+  }
+  function go(i, autoplay){
+    if(i < 0 || i >= st.tracks.length) return;
+    save(true);
+    st.idx = i; var a = st.a;
+    $k('kaResume').classList.remove('on'); $k('kaErr').style.display = 'none';
+    $k('kaBar').value = 0; $k('kaCur').textContent = '0:00'; $k('kaDur').textContent = '0:00';
+    a.src = cur().url; meta(); paint();
+    if(autoplay){ var p = a.play(); if(p && p.catch) p.catch(function(){ paint(); }); }
+  }
+  function toggle(){ var a = st.a; if(!a || !a.src) return; if(a.paused){ var p = a.play(); if(p && p.catch) p.catch(function(){}); } else a.pause(); }
+  function skip(sec){ var a = st.a; if(!a || !a.duration) return; a.currentTime = Math.max(0, Math.min(a.duration - 0.5, a.currentTime + sec)); save(true); posState(); }
+  function show(){ $k('kaSheet').classList.add('on'); paint(); }
+  function hide(){ $k('kaSheet').classList.remove('on'); paint(); }
+  function stop(){ var a = st.a; if(a){ save(true); a.pause(); a.removeAttribute('src'); try{ a.load(); }catch(e){} }
+    st.tracks = []; $k('kaSheet').classList.remove('on'); $k('kaMini').classList.remove('on');
+    if(navigator.mediaSession) try{ navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; }catch(e){} }
+  window.KacAudio = {
+    open: function(tracks, idx, opts){
+      build();
+      opts = opts || {};
+      st.L = Object.assign({}, L0, opts.L || {});
+      st.avoid = opts.avoid || '';
+      var same = st.tracks.length && tracks.length && st.tracks[0].url === tracks[0].url && st.a.src;
+      st.tracks = (tracks || []).filter(function(t){ return t && t.url; });
+      if(!st.tracks.length) return;
+      show();
+      if(same && (idx == null || idx === st.idx)){ meta(); paint(); return; }   // 듣던 것을 다시 열면 그대로 이어서
+      go(Math.max(0, Math.min(idx || 0, st.tracks.length - 1)), true);
+    },
+    stop: stop,
+    _st: st
+  };
+})();
 </script>
 </body>
 </html>
