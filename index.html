@@ -1306,7 +1306,7 @@ const T={
   qaPh:'Type your question…',
   speak:'Speak', send:'Send', sending:'Sending…',
   sent:'✓ Question sent to lecturer', sendFail:'Send failed. Try again.',
-  qaDone:'✓ Resolved', qaWait:'⏳ Waiting',
+  qaDone:'✓ Resolved', qaWait:'⏳ Waiting', qaSeenSt:'👀 Seen by instructor',
   qaEdit:'✎ Edit', qaDel:'🗑 Delete', qaSave:'Save', qaCancel:'Cancel',
   qaDelAsk:'Delete this question?', qaEdited:'(edited)',
   qaEmptyText:'The question cannot be empty.',
@@ -1375,7 +1375,7 @@ const T={
   qaPh:'Escribe tu pregunta…',
   speak:'Hablar', send:'Enviar', sending:'Enviando…',
   sent:'✓ Pregunta enviada al instructor', sendFail:'Error al enviar. Inténtalo de nuevo.',
-  qaDone:'✓ Respondida', qaWait:'⏳ En espera',
+  qaDone:'✓ Respondida', qaWait:'⏳ En espera', qaSeenSt:'👀 Vista por el instructor',
   qaEdit:'✎ Editar', qaDel:'🗑 Eliminar', qaSave:'Guardar', qaCancel:'Cancelar',
   qaDelAsk:'¿Eliminar esta pregunta?', qaEdited:'(editada)',
   qaEmptyText:'La pregunta no puede estar vacía.',
@@ -1445,7 +1445,7 @@ const T={
   qaPh:'Écrivez votre question…',
   speak:'Parler', send:'Envoyer', sending:'Envoi…',
   sent:'✓ Question envoyée au formateur', sendFail:'Échec de l\'envoi. Réessayez.',
-  qaDone:'✓ Traitée', qaWait:'⏳ En attente',
+  qaDone:'✓ Traitée', qaWait:'⏳ En attente', qaSeenSt:'👀 Vue par le formateur',
   qaEdit:'✎ Modifier', qaDel:'🗑 Supprimer', qaSave:'Enregistrer', qaCancel:'Annuler',
   qaDelAsk:'Supprimer cette question ?', qaEdited:'(modifiée)',
   qaEmptyText:'La question ne peut pas être vide.',
@@ -2245,7 +2245,7 @@ let _lqWake=null;             // 화면 꺼짐 방지
 /* 폰의 음성인식이 왜 글자를 못 만드는지 눈에 보이게 한다.
    (2026-12-02: 켜고 끄는 신호는 가는데 글자가 한 자도 안 만들어지는 폰이 있었다.
     오류를 조용히 삼키고 다시 열기만 반복해서 원인을 알 길이 없었다) */
-const LQ_BUILD='q15';
+const LQ_BUILD='q16';
 /* [2026-12-03] 실시간 질의응답(말로 질문 → 강사 화면 좌우 2단)은 보류. 강사 화면 #56 에는 그 화면이 없다.
    교육생 Q&A 에서 마이크 버튼을 숨기고 타이핑 질문만 남긴다. 다시 쓸 때는 true 로 바꾸면 된다(코드는 그대로 있다). */
 const LQ_ENABLED=false;
@@ -2673,7 +2673,7 @@ function qSaveEdit(key, val){
   db.ref('questions/'+SESSION+'/'+key).update({
     text: txt.slice(0,500),
     status: 'pending',
-    editedAt: Date.now(),
+    editedAt: Date.now(), seenAt: null,
     koTrans: null, koDraft: null, translatedAt: null, _translating: null
   }).then(function(){
     qEditKey=null; renderQs(); toast(t('qaUpdated'),2200);
@@ -2707,7 +2707,9 @@ function renderQs(){
   list.forEach(function(e){
     const key=e[0], q=e[1];
     const res=q.status==='resolved';
-    if(!res) pend++;
+    /* [q16] 강사가 질문 창에서 봤거나(seenAt) 답변 완료했거나 지웠으면 숫자에서 뺀다 */
+    const seen=!res && !!q.seenAt;
+    if(!res && !seen) pend++;
     const d=document.createElement('div');
     d.className='qi'+(res?' res':'');
     const hh=q.timestamp?new Date(q.timestamp):new Date();
@@ -2733,7 +2735,7 @@ function renderQs(){
       };
       setTimeout(function(){ ta.focus(); ta.selectionStart=ta.value.length; },0);
     } else {
-      d.innerHTML=`<span class="qi-st ${res?'r':'p'}">${res?t('qaDone'):t('qaWait')}</span>
+      d.innerHTML=`<span class="qi-st ${res||seen?'r':'p'}">${res?t('qaDone'):seen?t('qaSeenSt'):t('qaWait')}</span>
         <div class="qi-txt">${esc(q.text)}</div>
         <div class="qi-t">${hhmm}${editedTag}</div>
         <div class="qi-acts">
